@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="page-version" content="cb-1">
+<title>梵文辅音连写 · 拼合动画</title>
+<style>
+  :root{
+    --paper:#f7f0df;
+    --paper-deep:#efe2c3;
+    --ink:#3a2c1a;
+    --ink-soft:#6b5a42;
+    --red:#d94f38;
+    --green:#2f9e5b;
+    --blue:#2f6fd8;
+    --line:#cbb993;
+    --shadow:0 10px 30px rgba(84,60,24,.16);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%,#fff9e9 0,transparent 38%),
+      radial-gradient(circle at 88% 92%,#eee0bd 0,transparent 42%),
+      var(--paper);
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+  header{text-align:center;margin-bottom:22px}
+  h1{font-size:28px;margin:0 0 6px;letter-spacing:2px}
+  .sub{font-size:14px;color:var(--ink-soft);margin:0}
+  .legend{
+    display:flex;gap:18px;justify-content:center;flex-wrap:wrap;
+    margin:14px 0 22px;font-size:13px;color:var(--ink-soft)
+  }
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .dot.r{background:var(--red)} .dot.g{background:var(--green)} .dot.b{background:var(--blue)}
+
+  .stage{
+    position:relative;
+    background:rgba(255,252,240,.86);
+    border:1px solid var(--line);
+    border-radius:22px;
+    box-shadow:var(--shadow);
+    padding:26px 24px 22px;
+    min-height:320px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .stage::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:repeating-linear-gradient(90deg,rgba(160,130,70,.04) 0 1px,transparent 1px 24px);
+  }
+  .parts-row{
+    display:flex;align-items:center;justify-content:center;gap:16px;
+    position:relative;z-index:2;flex-wrap:wrap;
+  }
+  /* 开盖后部件区脱离文档流，手机上不再留一大块空白 */
+  .stage.opened .parts-row{
+    position:absolute;top:0;left:0;right:0;
+    opacity:0;pointer-events:none;
+  }
+  .piece{
+    width:104px;height:118px;border-radius:18px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    font-size:46px;line-height:1;
+    background:#fffdf5;border:2px solid currentColor;
+    box-shadow:0 8px 18px rgba(80,55,20,.12);
+    font-family:"TableDev","Nirmala UI",serif;
+    will-change:transform,opacity;
+  }
+  .p-lat{font-family:Georgia,"Times New Roman",serif;font-size:15px;line-height:1;opacity:.72;letter-spacing:.5px}
+  .p-dev{line-height:1}
+  .piece.p1{color:var(--red)}
+  .piece.p2{color:var(--green)}
+  .piece.p3{color:var(--blue)}
+  .piece.p4{color:#8e5bb5}
+  .join{
+    font-size:26px;color:var(--ink-soft);font-weight:300;
+    position:relative;z-index:2;
+  }
+  /* ===== 礼物盒：部件飞入 → 轻晃 → 开盖 → 天城体升起 ===== */
+  .gift-scene{
+    position:relative;
+    width:100%;height:290px;
+    flex:0 0 auto;
+    margin-top:2px;z-index:2;
+  }
+  .gift-glow{
+    position:absolute;left:50%;bottom:112px;transform:translateX(-50%);
+    width:260px;height:260px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,238,178,.9) 0%,rgba(255,229,158,.3) 45%,transparent 72%);
+    opacity:0;pointer-events:none;z-index:1;
+  }
+  .gift-beam{
+    position:absolute;left:50%;bottom:128px;transform:translateX(-50%);
+    width:190px;height:180px;z-index:1;pointer-events:none;opacity:0;
+    transform-origin:50% 100%;
+    background:linear-gradient(180deg,rgba(255,245,205,0) 0%,rgba(255,238,180,.55) 55%,rgba(255,248,220,.95) 100%);
+    clip-path:polygon(36% 100%,64% 100%,100% 0,0 0);
+    filter:blur(3px);
+  }
+  .gift-particles{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+  .confetti{position:absolute;bottom:130px;width:8px;height:12px;border-radius:2px;opacity:0}
+
+  .gift-reveal{
+    position:absolute;left:50%;bottom:150px;transform:translateX(-50%);
+    width:94%;text-align:center;z-index:6;pointer-events:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  }
+  .gift-reveal .combo-eq{
+    margin:0 0 2px;text-align:center;opacity:0;
+    font-family:"TableDev","Nirmala UI",serif;font-size:20px;line-height:1.25;letter-spacing:.5px;
+  }
+  .gift-reveal .combo-eq .op{color:#a89a82;margin:0 2px;font-family:Consolas,monospace}
+  .gift-reveal .combo-eq .e-iast{color:#8b7b5e;font-family:Consolas,monospace;font-size:16px}
+  .gift-reveal .combo-eq .e-p,.gift-reveal .combo-eq .e-res{font-family:"TableDev","Nirmala UI",serif}
+  .gift-reveal .combo-eq .e-op{font-family:"TableDev","Nirmala UI",serif;color:#a2937a}
+  .gift-reveal .combo-stage{position:relative;min-height:96px;display:flex;align-items:center;justify-content:center}
+  .gift-reveal .combo-stage .mp{
+    position:absolute;top:50%;left:50%;
+    font-family:"TableDev","Nirmala UI",serif;font-size:56px;line-height:1;opacity:0;
+  }
+  .gift-reveal .combo-stage .mres{
+    font-family:"TableDev","Nirmala UI",serif;font-size:72px;line-height:1.12;opacity:0;
+  }
+  .gift-reveal.show .combo-eq{animation:eqIn .45s ease-out both}
+  .gift-reveal.go .combo-stage .mp{animation:mpIn 1.05s cubic-bezier(.45,.05,.55,.95) both}
+  .gift-reveal.go .combo-stage .mres{animation:resPop .55s cubic-bezier(.2,.85,.3,1.15) .95s both}
+  @keyframes eqIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+  @keyframes mpIn{
+    0%{opacity:0;transform:translate(-50%,-50%) translateX(var(--dx)) scale(.86)}
+    30%{opacity:1}
+    78%{opacity:1;transform:translate(-50%,-50%)}
+    100%{opacity:0;transform:translate(-50%,-50%)}
+  }
+  @keyframes resPop{
+    from{opacity:0;transform:translateY(26px) scale(.55)}
+    60%{opacity:1;transform:translateY(-4px) scale(1.1)}
+    to{opacity:1;transform:none}
+  }
+  .gift-hint{
+    position:absolute;bottom:0;left:0;width:100%;text-align:center;
+    font-size:12px;color:#9a886b;letter-spacing:1px;z-index:8;pointer-events:none;
+  }
+
+  .gift-box{
+    position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+    width:240px;height:190px;z-index:3;
+    transform-origin:50% 100%;cursor:pointer;
+  }
+  /* 兜底终态：即便浏览器不支持 WAAPI，开盖后也能保持「盖已掀开、盒口可见」 */
+  .gift-scene.open .gift-lid{
+    transform:translateX(-50%) translate(78px,-128px) rotate(30deg);opacity:0;
+  }
+  .gift-scene.open .gift-inside{opacity:.85}
+  .gift-box:hover{filter:brightness(1.03)}
+  .gift-box:active{filter:brightness(.98)}
+  .gift-shadow{
+    position:absolute;left:50%;bottom:16px;transform:translateX(-50%);
+    width:230px;height:26px;border-radius:50%;
+    background:radial-gradient(ellipse,rgba(90,60,20,.28),transparent 70%);
+    filter:blur(4px);z-index:0;
+  }
+  .gift-inside{
+    position:absolute;left:50%;bottom:124px;transform:translateX(-50%);
+    width:186px;height:18px;border-radius:50%;
+    background:radial-gradient(ellipse at 50% 42%,#6d4520 0%,#a97a3e 62%,#d8ae70 100%);
+    box-shadow:inset 0 4px 8px rgba(60,35,10,.5);
+    opacity:0;z-index:3;
+  }
+  .gift-body{
+    position:absolute;left:50%;bottom:28px;transform:translateX(-50%);
+    width:198px;height:96px;border-radius:5px 5px 12px 12px;
+    background:linear-gradient(180deg,#f8e8c6 0%,#eed3a0 46%,#ddb877 100%);
+    border:1px solid #c9a768;
+    box-shadow:inset 0 10px 20px rgba(255,255,255,.55),inset 0 -8px 16px rgba(150,105,45,.18),0 14px 26px rgba(90,60,20,.2);
+    z-index:2;overflow:hidden;
+  }
+  .gift-body::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(105deg,rgba(255,255,255,.35) 0%,transparent 32%,transparent 70%,rgba(120,80,30,.12) 100%);
+  }
+  .ribbon-v{
+    position:absolute;left:50%;top:0;bottom:0;width:26px;transform:translateX(-50%);
+    background:linear-gradient(90deg,#a9352a 0%,#d94f38 28%,#ef7a5f 52%,#c9402f 78%,#9e3125 100%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);z-index:2;
+  }
+  .lotus-mark{
+    position:absolute;top:50%;left:26px;transform:translateY(-50%);
+    color:#b08b3e;opacity:.6;font-size:22px;z-index:1;
+  }
+  .lotus-mark.r{left:auto;right:26px}
+  .gift-lid{
+    position:absolute;left:50%;bottom:110px;transform:translateX(-50%);
+    width:222px;height:44px;z-index:5;transform-origin:12% 100%;
+  }
+  .lid-face{
+    position:absolute;inset:0;border-radius:8px 8px 4px 4px;
+    background:linear-gradient(180deg,#fdf1d4 0%,#f2daa9 55%,#e4c184 100%);
+    border:1px solid #c9a768;
+    box-shadow:0 10px 20px rgba(90,60,20,.24),inset 0 5px 12px rgba(255,255,255,.65);
+  }
+  .lid-ribbon-v{
+    position:absolute;left:50%;top:0;bottom:0;width:26px;transform:translateX(-50%);
+    background:linear-gradient(90deg,#a9352a,#d94f38 30%,#ef7a5f 52%,#c9402f 78%,#9e3125);z-index:2;
+  }
+  .lid-lotus{
+    position:absolute;top:50%;left:30px;transform:translateY(-50%);
+    color:#b08b3e;font-size:19px;z-index:1;
+  }
+  .lid-lotus.r{left:auto;right:30px}
+  .bow{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:86px;height:38px;z-index:3}
+  .bow-l,.bow-r{
+    position:absolute;top:0;width:42px;height:30px;
+    border:1px solid #8f2b21;border-radius:52% 48% 46% 54%;
+    background:linear-gradient(135deg,#e0654c,#c9402f 60%,#9e3125);
+    box-shadow:inset 0 4px 8px rgba(255,255,255,.3);
+  }
+  .bow-l{left:0;transform:rotate(-16deg)}
+  .bow-r{right:0;transform:rotate(16deg)}
+  .bow-tail{
+    position:absolute;top:24px;width:16px;height:26px;
+    background:linear-gradient(180deg,#c9402f,#9e3125);border-radius:0 0 6px 6px;
+  }
+  .bow-tail.l{left:6px;transform:rotate(16deg);transform-origin:top center}
+  .bow-tail.r{right:6px;transform:rotate(-16deg);transform-origin:top center}
+  .bow-k{
+    position:absolute;left:50%;top:8px;transform:translateX(-50%);
+    width:22px;height:22px;border-radius:9px;
+    background:linear-gradient(135deg,#f2a23f,#c9402f);
+    border:1px solid #8f2b21;box-shadow:inset 0 3px 6px rgba(255,255,255,.35);
+  }
+
+  .voice-status{text-align:center;font-size:14px;color:var(--ink-soft);min-height:22px;margin:2px 0 0}
+  .voice-opt{text-align:center;margin:9px 0 2px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .voice-opt .toggle-wrap{font-size:13px}
+  .toolbar{
+    display:flex;gap:12px;justify-content:center;flex-wrap:wrap;
+    margin:18px 0 10px;
+  }
+  button,.select-wrap select{
+    font-family:inherit;font-size:14px;color:var(--ink);
+    background:#fffdf6;border:1px solid var(--line);
+    border-radius:12px;padding:10px 16px;cursor:pointer;
+    transition:transform .12s ease,background .2s ease,box-shadow .2s ease;
+  }
+  button:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(80,55,20,.12)}
+  button.primary{background:var(--ink);color:#fff8e6;border-color:var(--ink)}
+  button.on{background:var(--green);color:#fff;border-color:var(--green)}
+  .select-wrap select{padding:10px 12px}
+  .toggle-wrap{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);
+    background:#fffdf6;border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;user-select:none}
+  .toggle-wrap input{accent-color:var(--green);width:16px;height:16px;cursor:pointer;margin:0}
+
+  .list-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin:26px 4px 12px;gap:12px;flex-wrap:wrap;
+  }
+  .list-head h2{font-size:17px;margin:0;font-weight:600}
+  .list-head .count{font-size:13px;color:var(--ink-soft)}
+  .group{margin-bottom:18px}
+  .group-title{font-size:14px;font-weight:600;color:var(--ink-soft);margin:0 0 8px 4px}
+  .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+  .chip{
+    background:#fffdf6;border:1px solid var(--line);border-radius:14px;
+    padding:10px 6px;text-align:center;cursor:pointer;
+    transition:transform .12s ease,border-color .2s ease,background .2s ease;
+  }
+  .chip:hover{transform:translateY(-2px);border-color:var(--ink-soft)}
+  .chip.active{background:var(--paper-deep);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .chip .dev{
+    font-family:"TableDev","Nirmala UI",serif;
+    font-size:28px;line-height:1.2;display:block;color:var(--ink)
+  }
+  .chip .lat{font-size:15px;color:var(--ink-soft);display:block;margin-top:4px}
+  footer{text-align:center;margin-top:32px;font-size:12px;color:#9a886b}
+
+  @media (max-width:640px){
+    h1{font-size:22px}
+    .piece{width:78px;height:88px;font-size:34px}
+    .p-lat{font-size:12px}
+    .stage{padding:22px 12px 20px}
+    .gift-reveal .combo-eq{font-size:16px}
+    .gift-reveal .combo-stage{min-height:78px}
+    .gift-reveal .combo-stage .mp{font-size:42px}
+    .gift-reveal .combo-stage .mres{font-size:56px}
+    .gift-scene{height:250px}
+    .gift-box{width:210px;height:170px}
+    .gift-shadow{width:200px;bottom:14px}
+    .gift-body{width:172px;height:84px;bottom:26px}
+    .gift-lid{width:194px;height:40px;bottom:100px}
+    .gift-inside{width:162px;height:16px;bottom:108px}
+    .gift-beam{width:165px;height:155px;bottom:112px}
+    .gift-glow{width:220px;height:220px;bottom:98px}
+    .gift-reveal{bottom:132px}
+    .gift-reveal .char{font-size:58px}
+    .gift-reveal .iast{font-size:19px}
+    .confetti{bottom:112px}
+    .gift-hint{font-size:11px}
+    .lotus-mark{font-size:18px;left:18px}
+    .lotus-mark.r{right:18px}
+    .lid-lotus{font-size:16px;left:22px}
+    .lid-lotus.r{right:22px}
+    .chips{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+  }
+</style>
+<script>
+(function(){
+  var sc = new URLSearchParams(location.search).get('sharecode');
+  var q = sc ? '?sharecode=' + encodeURIComponent(sc) : '';
+  var st = document.createElement('style');
+  st.textContent = '@font-face{font-family:"TableDev";src:url("./devanagari.ttf'+q+'") format("truetype"),url("./devanagari.ttf") format("truetype");font-display:swap;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+25CC,U+A830-A8FF;}';
+  document.head.appendChild(st);
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>梵文辅音连写 · 拼合动画</h1>
+    <p class="sub">依据《宝典P1辅音连写标注颜色》全部条目 · 按首辅音分组 · 部件飞入礼盒，开盖即得连写字形，可听真人女声录音</p>
+    <div class="legend">
+      <span><i class="dot r"></i>第一个辅音</span>
+      <span><i class="dot g"></i>第二个辅音</span>
+      <span><i class="dot b"></i>第三个辅音</span>
+      <span><i class="dot" style="background:#8e5bb5"></i>第四个辅音</span>
+      <span>颜色为拼合部件示意，非原书分类</span>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="parts-row" id="parts"></div>
+    <div class="gift-scene" id="giftScene">
+      <div class="gift-glow" id="giftGlow"></div>
+      <div class="gift-beam" id="giftBeam"></div>
+      <div class="gift-particles" id="giftParticles"></div>
+
+      <div class="gift-reveal" id="result">
+        <div class="combo-eq" id="comboEq"></div>
+        <div class="combo-stage" id="comboStage"></div>
+      </div>
+
+      <div class="gift-box" id="giftBox" title="轻点礼盒开启">
+        <div class="gift-shadow"></div>
+        <div class="gift-inside" id="giftInside"></div>
+        <div class="gift-body">
+          <span class="lotus-mark">❋</span><span class="lotus-mark r">❋</span>
+          <div class="ribbon-v"></div>
+        </div>
+        <div class="gift-lid" id="giftLid">
+          <div class="lid-face"></div>
+          <span class="lid-lotus">❋</span><span class="lid-lotus r">❋</span>
+          <div class="lid-ribbon-v"></div>
+          <div class="bow">
+            <span class="bow-tail l"></span><span class="bow-tail r"></span>
+            <span class="bow-l"></span><span class="bow-r"></span>
+            <span class="bow-k"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="gift-hint" id="resultHint">轻点礼盒 · 开启拼合</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button id="prevBtn">← 上一条</button>
+    <button class="primary" id="playBtn">开始拼合</button>
+    <button id="maleBtn">男声</button>
+    <button id="femaleBtn">女声</button>
+    <button id="nextBtn">下一条 →</button>
+    <button id="autoBtn">自动播放</button>
+    <label class="select-wrap">
+      <select id="groupSelect" aria-label="按首辅音筛选">
+        <option value="all">全部首辅音</option>
+      </select>
+    </label>
+  </div>
+  <div class="voice-opt">
+    <label class="toggle-wrap"><input type="checkbox" id="autoVoice" checked><span>拼合完成自动播放女声</span></label>
+    <label class="toggle-wrap"><input type="checkbox" id="repeatVoice" checked><span>女声连读 3 遍</span></label>
+  </div>
+  <div class="voice-status" id="voiceStatus"></div>
+  <audio id="voicePlayer" preload="none"></audio>
+
+  <div class="list-head">
+    <h2>示例列表</h2>
+    <span class="count" id="countLabel"></span>
+  </div>
+  <div id="chips"></div>
+
+  <footer>拼合动画为辅助理解，最终写法请以教材原页为准。</footer>
+</div>
+
+<script>
+/* 精选自 PDF 14 页的 36 条连写；a: 首辅音 b: 次辅音 c: 第三辅音（可空） */
+const PALETTE = ["#d94f38", "#2f9e5b", "#2f6fd8", "#8e5bb5"];
+function partGradient(n){
+  const cols = PALETTE.slice(0, Math.max(1, n));
+  const stops = cols.map((c,i)=> c + " " + (i*100/cols.length) + "% " + ((i+1)*100/cols.length) + "%").join(", ");
+  return "linear-gradient(90deg, " + stops + ")";
+}
+const PART_LATIN = {
+  "क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ṅ",
+  "च":"c","छ":"ch","ज":"j","झ":"jh","ञ":"ñ",
+  "ट":"ṭ","ठ":"ṭh","ड":"ḍ","ढ":"ḍh","ण":"ṇ",
+  "त":"t","थ":"th","द":"d","ध":"dh","न":"n",
+  "प":"p","फ":"ph","ब":"b","भ":"bh","म":"m",
+  "य":"y","र":"r","ल":"l","व":"v",
+  "श":"ś","ष":"ṣ","स":"s","ह":"h"
+};
+const CLUSTER_LATIN = {
+  "क्त":"kt","क्ष":"kṣ","द्द":"dd","त्त":"tt","त्र":"tr","ज्ञ":"jñ","न्न":"nn","ज्ज":"jj","च्छ":"cch"
+};
+function partLatin(txt, isFinal){
+  if(txt.endsWith("्")){
+    return PART_LATIN[txt.slice(0,-1)] || txt.slice(0,-1);
+  }
+  if(CLUSTER_LATIN[txt]) return isFinal ? CLUSTER_LATIN[txt] + "a" : CLUSTER_LATIN[txt];
+  const core = PART_LATIN[txt] || txt;
+  return isFinal ? core + "a" : core;
+}
+
+const ITEMS = [
+  {n:1, a:"क", b:"क", c:"", d:"", r:"क्क", i:"kka", g:"क", o:"क् + क"},
+  {n:2, a:"क", b:"ख", c:"", d:"", r:"क्ख", i:"kkha", g:"क", o:"क् + ख"},
+  {n:3, a:"क्त", b:"", c:"", d:"", r:"क्त", i:"kta", g:"क", o:"क् + त"},
+  {n:4, a:"क्त", b:"य", c:"", d:"", r:"क्त्य", i:"ktya", g:"क", o:"क् + त् + य"},
+  {n:5, a:"क्त", b:"र", c:"", d:"", r:"क्त्र", i:"ktra", g:"क", o:"क् + त् + र"},
+  {n:7, a:"क्त", b:"व", c:"", d:"", r:"क्त्व", i:"ktva", g:"क", o:"क् + त् + व"},
+  {n:8, a:"क", b:"थ", c:"", d:"", r:"क्थ", i:"ktha", g:"क", o:"क् + थ"},
+  {n:9, a:"क", b:"न", c:"", d:"", r:"क्न", i:"kna", g:"क", o:"क् + न"},
+  {n:10, a:"क", b:"म", c:"", d:"", r:"क्म", i:"kma", g:"क", o:"क् + म"},
+  {n:11, a:"क", b:"य", c:"", d:"", r:"क्या", i:"kya", g:"क", o:"क् + य"},
+  {n:12, a:"क", b:"र", c:"", d:"", r:"क्र", i:"kra", g:"क", o:"क् + र"},
+  {n:13, a:"क", b:"र", c:"य", d:"", r:"क्र्य", i:"krya", g:"क", o:"क् + र् + य"},
+  {n:14, a:"क", b:"ल", c:"", d:"", r:"क्ल", i:"kla", g:"क", o:"क् + ल"},
+  {n:15, a:"क", b:"व", c:"", d:"", r:"क्व", i:"kva", g:"क", o:"क् + व"},
+  {n:16, a:"क्ष", b:"", c:"", d:"", r:"क्ष", i:"kṣa", g:"क", o:"क् + ष"},
+  {n:17, a:"क्ष", b:"ण", c:"", d:"", r:"क्ष्ण", i:"kṣṇa", g:"क", o:"क् + ष् + ण"},
+  {n:18, a:"क्ष", b:"म", c:"", d:"", r:"क्ष्म", i:"kṣma", g:"क", o:"क् + ष् + म"},
+  {n:19, a:"क्ष", b:"म", c:"य", d:"", r:"क्ष्म्य", i:"kṣmya", g:"क", o:"क् + ष् + म् + य"},
+  {n:20, a:"क्ष", b:"य", c:"", d:"", r:"क्ष्य", i:"kṣya", g:"क", o:"क् + ष् + य"},
+  {n:21, a:"क्ष", b:"व", c:"", d:"", r:"क्ष्व", i:"kṣva", g:"क", o:"क् + ष् + व"},
+  {n:22, a:"ख", b:"न", c:"", d:"", r:"ख्न", i:"khna", g:"ख", o:"ख् + न"},
+  {n:23, a:"ख", b:"य", c:"", d:"", r:"ख्य", i:"khya", g:"ख", o:"ख् + य"},
+  {n:24, a:"ग", b:"द", c:"", d:"", r:"ग्द", i:"gda", g:"ग", o:"ग् + द"},
+  {n:25, a:"ग", b:"ध", c:"", d:"", r:"ग्ध", i:"gdha", g:"ग", o:"ग् + ध"},
+  {n:26, a:"ग", b:"ध", c:"व", d:"", r:"ग्ध्व", i:"gdhva", g:"ग", o:"ग् + ध् + व"},
+  {n:27, a:"ग", b:"न", c:"", d:"", r:"ग्न", i:"gna", g:"ग", o:"ग् + न"},
+  {n:28, a:"ग", b:"न", c:"य", d:"", r:"ग्न्य", i:"gnya", g:"ग", o:"ग् + न् + य"},
+  {n:29, a:"ग", b:"भ", c:"", d:"", r:"ग्भ", i:"gbha", g:"ग", o:"ग् + भ"},
+  {n:30, a:"ग", b:"भ", c:"य", d:"", r:"ग्भ्य", i:"gbhya", g:"ग", o:"ग् + भ् + य"},
+  {n:31, a:"ग", b:"म", c:"", d:"", r:"ग्म", i:"gma", g:"ग", o:"ग् + म"},
+  {n:32, a:"ग", b:"य", c:"", d:"", r:"ग्य", i:"gya", g:"ग", o:"ग् + य"},
+  {n:33, a:"ग", b:"र", c:"", d:"", r:"ग्र", i:"gra", g:"ग", o:"ग् + र"},
+  {n:34, a:"ग", b:"र", c:"य", d:"", r:"ग्र्य", i:"grya", g:"ग", o:"ग् + र् + य"},
+  {n:35, a:"ग", b:"ल", c:"", d:"", r:"ग्ल", i:"gla", g:"ग", o:"ग् + ल"},
+  {n:36, a:"ग", b:"व", c:"", d:"", r:"ग्व", i:"gva", g:"ग", o:"ग् + व"},
+  {n:37, a:"घ", b:"न", c:"", d:"", r:"घ्न", i:"ghna", g:"घ", o:"घ् + न"},
+  {n:38, a:"घ", b:"म", c:"", d:"", r:"घ्म", i:"ghma", g:"घ", o:"घ् + म"},
+  {n:39, a:"घ", b:"य", c:"", d:"", r:"घ्य", i:"ghya", g:"घ", o:"घ् + य"},
+  {n:40, a:"घ", b:"र", c:"", d:"", r:"घ्र", i:"ghra", g:"घ", o:"घ् + र"},
+  {n:41, a:"ङ", b:"क", c:"", d:"", r:"ङ्क", i:"ṅka", g:"ङ", o:"ङ् + क"},
+  {n:42, a:"ङ", b:"क्त", c:"", d:"", r:"ङ्क्त", i:"ṅkta", g:"ङ", o:"ङ् + क् + त"},
+  {n:43, a:"ङ", b:"क्ष", c:"", d:"", r:"ङ्क्ष", i:"ṅkṣa", g:"ङ", o:"ङ् + क् + ष"},
+  {n:44, a:"ङ", b:"क्ष", c:"व", d:"", r:"ङ्क्ष्व", i:"ṅkṣva", g:"ङ", o:"ङ् + क् + ष् + व"},
+  {n:45, a:"ङ", b:"ख", c:"", d:"", r:"ङ्ख", i:"ṅkha", g:"ङ", o:"ङ् + ख"},
+  {n:46, a:"ङ", b:"ख", c:"य", d:"", r:"ङ्ख्य", i:"ṅkhya", g:"ङ", o:"ङ् + ख् + य"},
+  {n:47, a:"ङ", b:"ग", c:"", d:"", r:"ङ्ग", i:"ṅga", g:"ङ", o:"ङ् + ग"},
+  {n:48, a:"ङ", b:"ग", c:"य", d:"", r:"ङ्ग्य", i:"ṅgya", g:"ङ", o:"ङ् + ग् + य"},
+  {n:49, a:"ङ", b:"ग", c:"र", d:"", r:"ङ्ग्र", i:"ṅgra", g:"ङ", o:"ङ् + ग् + र"},
+  {n:50, a:"ङ", b:"घ", c:"", d:"", r:"ङ्घ", i:"ṅgha", g:"ङ", o:"ङ् + घ"},
+  {n:51, a:"ङ", b:"घ", c:"र", d:"", r:"ङ्घ्र", i:"ṅghra", g:"ङ", o:"ङ् + घ् + र"},
+  {n:52, a:"ङ", b:"ण", c:"", d:"", r:"ङ्ण", i:"ṅṇa", g:"ङ", o:"ङ् + ण"},
+  {n:53, a:"ङ", b:"म", c:"", d:"", r:"ङ्म", i:"ṅma", g:"ङ", o:"ङ् + म"},
+  {n:54, a:"च", b:"च", c:"", d:"", r:"च्च", i:"cca", g:"च", o:"च् + च"},
+  {n:55, a:"च्छ", b:"", c:"", d:"", r:"च्छ", i:"ccha", g:"च", o:"च् + छ"},
+  {n:56, a:"च्छ", b:"र", c:"", d:"", r:"च्छ्र", i:"cchra", g:"च", o:"च् + छ् + र"},
+  {n:57, a:"च्छ", b:"व", c:"", d:"", r:"च्छ्व", i:"cchva", g:"च", o:"च् + छ् + व"},
+  {n:58, a:"च", b:"ण", c:"", d:"", r:"च्ण", i:"cṇa", g:"च", o:"च् + ण"},
+  {n:59, a:"च", b:"म", c:"", d:"", r:"च्म", i:"cma", g:"च", o:"च् + म"},
+  {n:60, a:"च", b:"य", c:"", d:"", r:"च्य", i:"cya", g:"च", o:"च् + य"},
+  {n:61, a:"छ", b:"य", c:"", d:"", r:"छ्य", i:"chya", g:"छ", o:"छ् + य"},
+  {n:62, a:"छ", b:"र", c:"", d:"", r:"छ्र", i:"chra", g:"छ", o:"छ् + र"},
+  {n:63, a:"ज्ज", b:"", c:"", d:"", r:"ज्ज", i:"jja", g:"ज", o:"ज् + ज"},
+  {n:64, a:"ज्ञ", b:"", c:"", d:"", r:"ज्ञ", i:"jñā", g:"ज", o:"ज् + ञ"},
+  {n:65, a:"ज्ज", b:"व", c:"", d:"", r:"ज्ज्व", i:"jjva", g:"ज", o:"ज् + ज् + व"},
+  {n:66, a:"ज", b:"झ", c:"", d:"", r:"ज्झ", i:"jjha", g:"ज", o:"ज् + झ"},
+  {n:67, a:"ज्ञ", b:"", c:"", d:"", r:"ज्ञ", i:"jñā", g:"ज", o:"ज् + ञ"},
+  {n:68, a:"ज्ञ", b:"य", c:"", d:"", r:"ज्ञ्य", i:"jñya", g:"ज", o:"ज् + ञ् + य"},
+  {n:69, a:"ज", b:"म", c:"", d:"", r:"ज्म", i:"jma", g:"ज", o:"ज् + म"},
+  {n:70, a:"ज", b:"य", c:"", d:"", r:"ज्य", i:"jya", g:"ज", o:"ज् + य"},
+  {n:71, a:"ज", b:"र", c:"", d:"", r:"ज्र", i:"jra", g:"ज", o:"ज् + र"},
+  {n:72, a:"ज", b:"व", c:"", d:"", r:"ज्व", i:"jva", g:"ज", o:"ज् + व"},
+  {n:73, a:"ञ", b:"च", c:"", d:"", r:"ञ्च", i:"ñca", g:"ञ", o:"ञ् + च"},
+  {n:74, a:"ञ", b:"छ", c:"", d:"", r:"ञ्छ", i:"ñcha", g:"ञ", o:"ञ् + छ"},
+  {n:75, a:"ञ", b:"ज", c:"", d:"", r:"ञ्ज", i:"ñja", g:"ञ", o:"ञ् + ज"},
+  {n:76, a:"ञ", b:"श", c:"", d:"", r:"ञ्श", i:"ñśa", g:"ञ", o:"ञ् + श"},
+  {n:77, a:"ट", b:"क", c:"", d:"", r:"ट्क", i:"ṭka", g:"ट", o:"ट् + क"},
+  {n:78, a:"ट", b:"ट", c:"", d:"", r:"ट्ट", i:"ṭṭa", g:"ट", o:"ट् + ट"},
+  {n:79, a:"ट", b:"य", c:"", d:"", r:"ट्य", i:"ṭya", g:"ट", o:"ट् + य"},
+  {n:80, a:"ट", b:"व", c:"", d:"", r:"ट्व", i:"ṭva", g:"ट", o:"ट् + व"},
+  {n:81, a:"ट", b:"स", c:"", d:"", r:"ट्स", i:"ṭsa", g:"ट", o:"ट् + स"},
+  {n:82, a:"ठ", b:"य", c:"", d:"", r:"ठ्य", i:"ṭhya", g:"ठ", o:"ठ् + य"},
+  {n:83, a:"ठ", b:"र", c:"", d:"", r:"ठ्र", i:"ṭhra", g:"ठ", o:"ठ् + र"},
+  {n:84, a:"ड", b:"ग", c:"", d:"", r:"ड्ग", i:"ḍga", g:"ड", o:"ड् + ग"},
+  {n:85, a:"ड", b:"ड", c:"", d:"", r:"ड्ड", i:"ḍḍa", g:"ड", o:"ड् + ड"},
+  {n:86, a:"ड", b:"य", c:"", d:"", r:"ड्य", i:"ḍya", g:"ड", o:"ड् + य"},
+  {n:87, a:"ढ", b:"य", c:"", d:"", r:"ढ्य", i:"ḍhya", g:"ढ", o:"ढ् + य"},
+  {n:88, a:"ढ", b:"र", c:"", d:"", r:"ढ्र", i:"ḍhra", g:"ढ", o:"ढ् + र"},
+  {n:89, a:"ढ", b:"व", c:"", d:"", r:"ढ्व", i:"ḍhva", g:"ढ", o:"ढ् + व"},
+  {n:90, a:"ण", b:"ट", c:"", d:"", r:"ण्ट", i:"ṇṭa", g:"ण", o:"ण् + ट"},
+  {n:91, a:"ण", b:"ठ", c:"", d:"", r:"ण्ठ", i:"ṇṭha", g:"ण", o:"ण् + ठ"},
+  {n:92, a:"ण", b:"ड", c:"", d:"", r:"ण्ड", i:"ṇḍa", g:"ण", o:"ण् + ड"},
+  {n:93, a:"ण", b:"ढ", c:"", d:"", r:"ण्ढ", i:"ṇḍha", g:"ण", o:"ण् + ढ"},
+  {n:94, a:"ण", b:"ण", c:"", d:"", r:"ण्ण", i:"ṇṇa", g:"ण", o:"ण् + ण"},
+  {n:95, a:"ण", b:"म", c:"", d:"", r:"ण्म", i:"ṇma", g:"ण", o:"ण् + म"},
+  {n:96, a:"ण", b:"य", c:"", d:"", r:"ण्य", i:"ṇya", g:"ण", o:"ण् + य"},
+  {n:97, a:"ण", b:"व", c:"", d:"", r:"ण्व", i:"ṇva", g:"ण", o:"ण् + व"},
+  {n:98, a:"त", b:"क", c:"", d:"", r:"त्क", i:"tka", g:"त", o:"त् + क"},
+  {n:99, a:"त्त", b:"", c:"", d:"", r:"त्त", i:"tta", g:"त", o:"त् + त"},
+  {n:100, a:"त्त", b:"य", c:"", d:"", r:"त्त्य", i:"ttya", g:"त", o:"त् + त् + य"},
+  {n:101, a:"त्त", b:"र", c:"", d:"", r:"त्त्र", i:"ttra", g:"त", o:"त् + त् + र"},
+  {n:102, a:"त्त", b:"व", c:"", d:"", r:"त्त्व", i:"ttva", g:"त", o:"त् + त् + व"},
+  {n:103, a:"त", b:"थ", c:"", d:"", r:"त्थ", i:"ttha", g:"त", o:"त् + थ"},
+  {n:104, a:"त", b:"न", c:"", d:"", r:"त्न", i:"tna", g:"त", o:"त् + न"},
+  {n:105, a:"त", b:"न", c:"य", d:"", r:"त्न्य", i:"tnya", g:"त", o:"त् + न् + य"},
+  {n:106, a:"त", b:"प", c:"", d:"", r:"त्प", i:"tpa", g:"त", o:"त् + प"},
+  {n:107, a:"त", b:"फ", c:"", d:"", r:"त्फ", i:"tpha", g:"त", o:"त् + फ"},
+  {n:108, a:"त", b:"म", c:"", d:"", r:"त्म", i:"tma", g:"त", o:"त् + म"},
+  {n:109, a:"त", b:"म", c:"य", d:"", r:"त्म्य", i:"tmya", g:"त", o:"त् + म् + य"},
+  {n:110, a:"त", b:"य", c:"", d:"", r:"त्य", i:"tya", g:"त", o:"त् + य"},
+  {n:111, a:"त्र", b:"", c:"", d:"", r:"त्र", i:"tra", g:"त", o:"त् + र"},
+  {n:112, a:"त्र", b:"य", c:"", d:"", r:"त्र्य", i:"trya", g:"त", o:"त् + र् + य"},
+  {n:113, a:"त", b:"व", c:"", d:"", r:"त्व", i:"tva", g:"त", o:"त् + व"},
+  {n:114, a:"त", b:"स", c:"", d:"", r:"त्स", i:"tsa", g:"त", o:"त् + स"},
+  {n:115, a:"त", b:"स", c:"न", d:"", r:"त्स्न", i:"tsna", g:"त", o:"त् + स् + न"},
+  {n:116, a:"त", b:"स", c:"न", d:"य", r:"त्स्न्य", i:"tsnya", g:"त", o:"त् + स् + न् + य"},
+  {n:117, a:"त", b:"स", c:"य", d:"", r:"त्स्य", i:"tsya", g:"त", o:"त् + स् + य"},
+  {n:118, a:"त", b:"स", c:"व", d:"", r:"त्स्व", i:"tsva", g:"त", o:"त् + स् + व"},
+  {n:119, a:"थ", b:"य", c:"", d:"", r:"थ्य", i:"thya", g:"थ", o:"थ् + य"},
+  {n:120, a:"द", b:"ग", c:"", d:"", r:"द्ग", i:"dga", g:"द", o:"द् + ग"},
+  {n:121, a:"द", b:"ग", c:"र", d:"", r:"द्ग्र", i:"dgra", g:"द", o:"द् + ग् + र"},
+  {n:122, a:"द्द", b:"", c:"", d:"", r:"द्द", i:"dda", g:"द", o:"द् + द"},
+  {n:123, a:"द्द", b:"य", c:"", d:"", r:"द्द्य", i:"ddya", g:"द", o:"द् + द् + य"},
+  {n:124, a:"द्द", b:"र", c:"", d:"", r:"द्द्र", i:"ddra", g:"द", o:"द् + द् + र"},
+  {n:125, a:"द्द", b:"व", c:"", d:"", r:"द्द्व", i:"ddva", g:"द", o:"द् + द् + व"},
+  {n:126, a:"द", b:"ध", c:"", d:"", r:"द्ध", i:"ddha", g:"द", o:"द् + ध"},
+  {n:127, a:"द", b:"ध", c:"य", d:"", r:"द्ध्य", i:"ddhyā", g:"द", o:"द् + ध् + य"},
+  {n:128, a:"द", b:"ध", c:"व", d:"", r:"द्ध्व", i:"ddhva", g:"द", o:"द् + ध् + व"},
+  {n:129, a:"द", b:"न", c:"", d:"", r:"द्न", i:"dna", g:"द", o:"द् + न"},
+  {n:130, a:"द", b:"ब", c:"", d:"", r:"द्ब", i:"dba", g:"द", o:"द् + ब"},
+  {n:131, a:"द", b:"ब", c:"र", d:"", r:"द्ब्र", i:"dbra", g:"द", o:"द् + ब् + र"},
+  {n:132, a:"द", b:"भ", c:"", d:"", r:"द्भ", i:"dbha", g:"द", o:"द् + भ"},
+  {n:133, a:"द", b:"भ", c:"य", d:"", r:"द्भ्य", i:"dbhya", g:"द", o:"द् + भ् + य"},
+  {n:134, a:"द", b:"म", c:"", d:"", r:"द्म", i:"dma", g:"द", o:"द् + म"},
+  {n:135, a:"द", b:"य", c:"", d:"", r:"द्य", i:"dya", g:"द", o:"द् + य"},
+  {n:136, a:"द", b:"र", c:"", d:"", r:"द्र", i:"dra", g:"द", o:"द् + र"},
+  {n:137, a:"द", b:"र", c:"य", d:"", r:"द्र्य", i:"drya", g:"द", o:"द् + र् + य"},
+  {n:138, a:"द", b:"व", c:"", d:"", r:"द्व", i:"dva", g:"द", o:"द् + व"},
+  {n:139, a:"द", b:"व", c:"य", d:"", r:"द्व्या", i:"dvyā", g:"द", o:"द् + व् + य"},
+  {n:140, a:"ध", b:"न", c:"", d:"", r:"ध्न", i:"dhna", g:"ध", o:"ध् + न"},
+  {n:141, a:"ध", b:"म", c:"", d:"", r:"ध्म", i:"dhma", g:"ध", o:"ध् + म"},
+  {n:142, a:"ध", b:"य", c:"", d:"", r:"ध्य", i:"dhya", g:"ध", o:"ध् + य"},
+  {n:143, a:"ध", b:"र", c:"", d:"", r:"ध्र", i:"dhra", g:"ध", o:"ध् + र"},
+  {n:144, a:"ध", b:"व", c:"", d:"", r:"ध्व", i:"dhva", g:"ध", o:"ध् + व"},
+  {n:145, a:"न", b:"त", c:"", d:"", r:"न्त", i:"nta", g:"न", o:"न् + त"},
+  {n:146, a:"न", b:"त", c:"य", d:"", r:"न्त्य", i:"ntya", g:"न", o:"न् + त् + य"},
+  {n:147, a:"न", b:"त्र", c:"", d:"", r:"न्त्र", i:"ntra", g:"न", o:"न् + त् + र"},
+  {n:148, a:"न", b:"त", c:"स", d:"", r:"न्त्स", i:"ntsa", g:"न", o:"न् + त् + स"},
+  {n:149, a:"न", b:"थ", c:"", d:"", r:"न्थ", i:"ntha", g:"न", o:"न् + थ"},
+  {n:150, a:"न", b:"द", c:"", d:"", r:"न्द", i:"nda", g:"न", o:"न् + द"},
+  {n:151, a:"न", b:"द", c:"ध", d:"", r:"न्द्ध", i:"nddha", g:"न", o:"न् + द् + ध"},
+  {n:152, a:"न", b:"द", c:"र", d:"", r:"न्द्र", i:"ndra", g:"न", o:"न् + द् + र"},
+  {n:153, a:"न", b:"ध", c:"", d:"", r:"न्ध", i:"ndha", g:"न", o:"न् + ध"},
+  {n:154, a:"न", b:"ध", c:"य", d:"", r:"न्ध्य", i:"ndhyā", g:"न", o:"न् + ध् + य"},
+  {n:155, a:"न", b:"ध", c:"र", d:"", r:"न्ध्र", i:"ndhra", g:"न", o:"न् + ध् + र"},
+  {n:156, a:"न्न", b:"", c:"", d:"", r:"न्न", i:"nna", g:"न", o:"न् + न"},
+  {n:157, a:"न्न", b:"य", c:"", d:"", r:"न्न्य", i:"nnya", g:"न", o:"न् + न् + य"},
+  {n:158, a:"न", b:"म", c:"", d:"", r:"न्म", i:"nma", g:"न", o:"न् + म"},
+  {n:159, a:"न", b:"य", c:"", d:"", r:"न्य", i:"nya", g:"न", o:"न् + य"},
+  {n:160, a:"न", b:"र", c:"", d:"", r:"न्र", i:"nra", g:"न", o:"न् + र"},
+  {n:161, a:"न", b:"व", c:"", d:"", r:"न्व", i:"nva", g:"न", o:"न् + व"},
+  {n:162, a:"न", b:"स", c:"", d:"", r:"न्स", i:"nsa", g:"न", o:"न् + स"},
+  {n:163, a:"प", b:"त", c:"", d:"", r:"प्त", i:"pta", g:"प", o:"प् + त"},
+  {n:164, a:"प", b:"त", c:"य", d:"", r:"प्त्य", i:"ptya", g:"प", o:"प् + त् + य"},
+  {n:165, a:"प", b:"न", c:"", d:"", r:"प्न", i:"pna", g:"प", o:"प् + न"},
+  {n:166, a:"प", b:"म", c:"", d:"", r:"प्म", i:"pma", g:"प", o:"प् + म"},
+  {n:167, a:"प", b:"य", c:"", d:"", r:"प्य", i:"pya", g:"प", o:"प् + य"},
+  {n:168, a:"प", b:"र", c:"", d:"", r:"प्र", i:"pra", g:"प", o:"प् + र"},
+  {n:169, a:"प", b:"ल", c:"", d:"", r:"प्ल", i:"pla", g:"प", o:"प् + ल"},
+  {n:170, a:"प", b:"स", c:"", d:"", r:"प्स", i:"psa", g:"प", o:"प् + स"},
+  {n:171, a:"फ", b:"य", c:"", d:"", r:"फ्य", i:"phya", g:"फ", o:"फ् + य"},
+  {n:172, a:"ब", b:"ज", c:"", d:"", r:"ब्ज", i:"bja", g:"ब", o:"ब् + ज"},
+  {n:173, a:"ब", b:"द", c:"", d:"", r:"ब्द", i:"bda", g:"ब", o:"ब् + द"},
+  {n:174, a:"ब", b:"ध", c:"", d:"", r:"ब्ध", i:"bdha", g:"ब", o:"ब् + ध"},
+  {n:175, a:"ब", b:"ध", c:"व", d:"", r:"ब्ध्व", i:"bdhva", g:"ब", o:"ब् + ध् + व"},
+  {n:176, a:"ब", b:"ब", c:"", d:"", r:"ब्ब", i:"bba", g:"ब", o:"ब् + ब"},
+  {n:177, a:"ब", b:"भ", c:"", d:"", r:"ब्भ", i:"bbha", g:"ब", o:"ब् + भ"},
+  {n:178, a:"ब", b:"य", c:"", d:"", r:"ब्य", i:"bya", g:"ब", o:"ब् + य"},
+  {n:179, a:"ब", b:"र", c:"", d:"", r:"ब्र", i:"bra", g:"ब", o:"ब् + र"},
+  {n:180, a:"भ", b:"न", c:"", d:"", r:"भ्न", i:"bhna", g:"भ", o:"भ् + न"},
+  {n:181, a:"भ", b:"य", c:"", d:"", r:"भ्य", i:"bhya", g:"भ", o:"भ् + य"},
+  {n:182, a:"भ", b:"र", c:"", d:"", r:"भ्र", i:"bhra", g:"भ", o:"भ् + र"},
+  {n:183, a:"भ", b:"व", c:"", d:"", r:"भ्व", i:"bhva", g:"भ", o:"भ् + व"},
+  {n:184, a:"म", b:"न", c:"", d:"", r:"म्न", i:"mna", g:"म", o:"म् + न"},
+  {n:185, a:"म", b:"प", c:"", d:"", r:"म्प", i:"mpa", g:"म", o:"म् + प"},
+  {n:186, a:"म", b:"प", c:"र", d:"", r:"म्प्र", i:"mpra", g:"म", o:"म् + प् + र"},
+  {n:187, a:"म", b:"ब", c:"", d:"", r:"म्ब", i:"mba", g:"म", o:"म् + ब"},
+  {n:188, a:"म", b:"ब", c:"य", d:"", r:"म्ब्य", i:"mbya", g:"म", o:"म् + ब् + य"},
+  {n:189, a:"म", b:"भ", c:"", d:"", r:"म्भ", i:"mbha", g:"म", o:"म् + भ"},
+  {n:190, a:"म", b:"य", c:"", d:"", r:"म्य", i:"mya", g:"म", o:"म् + य"},
+  {n:191, a:"म", b:"र", c:"", d:"", r:"म्र", i:"mra", g:"म", o:"म् + र"},
+  {n:192, a:"म", b:"ल", c:"", d:"", r:"म्ल", i:"mla", g:"म", o:"म् + ल"},
+  {n:193, a:"य", b:"य", c:"", d:"", r:"य्य", i:"yya", g:"य", o:"य् + य"},
+  {n:194, a:"य", b:"व", c:"", d:"", r:"य्व", i:"yva", g:"य", o:"य् + व"},
+  {n:195, a:"ल", b:"क", c:"", d:"", r:"ल्क", i:"lka", g:"ल", o:"ल् + क"},
+  {n:196, a:"ल", b:"ग", c:"", d:"", r:"ल्ग", i:"lga", g:"ल", o:"ल् + ग"},
+  {n:197, a:"ल", b:"प", c:"", d:"", r:"ल्प", i:"lpa", g:"ल", o:"ल् + प"},
+  {n:198, a:"ल", b:"म", c:"", d:"", r:"ल्म", i:"lma", g:"ल", o:"ल् + म"},
+  {n:199, a:"ल", b:"य", c:"", d:"", r:"ल्य", i:"lya", g:"ल", o:"ल् + य"},
+  {n:200, a:"ल", b:"ल", c:"", d:"", r:"ल्ल", i:"lla", g:"ल", o:"ल् + ल"},
+  {n:201, a:"ल", b:"व", c:"", d:"", r:"ल्व", i:"lva", g:"ल", o:"ल् + व"},
+  {n:202, a:"ल", b:"ह", c:"", d:"", r:"ल्ह", i:"lha", g:"ल", o:"ल् + ह"},
+  {n:203, a:"व", b:"न", c:"", d:"", r:"व्न", i:"vna", g:"व", o:"व् + न"},
+  {n:204, a:"व", b:"य", c:"", d:"", r:"व्या", i:"vyā", g:"व", o:"व् + य"},
+  {n:205, a:"व", b:"र", c:"", d:"", r:"व्र", i:"vra", g:"व", o:"व् + र"},
+  {n:206, a:"श", b:"च", c:"", d:"", r:"श्च", i:"śca", g:"श", o:"श् + च"},
+  {n:207, a:"श", b:"च", c:"य", d:"", r:"श्च्य", i:"ścya", g:"श", o:"श् + च् + य"},
+  {n:208, a:"श", b:"न", c:"", d:"", r:"श्न", i:"śna", g:"श", o:"श् + न"},
+  {n:209, a:"श", b:"म", c:"", d:"", r:"श्म", i:"śma", g:"श", o:"श् + म"},
+  {n:210, a:"श", b:"य", c:"", d:"", r:"श्य", i:"śya", g:"श", o:"श् + य"},
+  {n:211, a:"श", b:"र", c:"", d:"", r:"श्र", i:"śra", g:"श", o:"श् + र"},
+  {n:212, a:"श", b:"र", c:"य", d:"", r:"श्र्य", i:"śrya", g:"श", o:"श् + र् + य"},
+  {n:213, a:"श", b:"ल", c:"", d:"", r:"श्ल", i:"śla", g:"श", o:"श् + ल"},
+  {n:214, a:"श", b:"व", c:"", d:"", r:"श्व", i:"śva", g:"श", o:"श् + व"},
+  {n:215, a:"श", b:"व", c:"य", d:"", r:"श्व्य", i:"śvya", g:"श", o:"श् + व् + य"},
+  {n:216, a:"ह", b:"ण", c:"", d:"", r:"ह्ण", i:"hṇa", g:"ह", o:"ह् + ण"},
+  {n:217, a:"ह", b:"न", c:"", d:"", r:"ह्न", i:"hna", g:"ह", o:"ह् + न"},
+  {n:218, a:"ह", b:"म", c:"", d:"", r:"ह्म", i:"hma", g:"ह", o:"ह् + म"},
+  {n:219, a:"ह", b:"य", c:"", d:"", r:"ह्य", i:"hya", g:"ह", o:"ह् + य"},
+  {n:220, a:"ह", b:"र", c:"", d:"", r:"ह्र", i:"hra", g:"ह", o:"ह् + र"},
+  {n:221, a:"ह", b:"ल", c:"", d:"", r:"ह्ल", i:"hla", g:"ह", o:"ह् + ल"},
+  {n:222, a:"ह", b:"व", c:"", d:"", r:"ह्व", i:"hva", g:"ह", o:"ह् + व"},
+  {n:223, a:"ष", b:"क", c:"", d:"", r:"ष्क", i:"ṣka", g:"ष", o:"ष् + क"},
+  {n:224, a:"ष", b:"क", c:"र", d:"", r:"ष्क्र", i:"ṣkra", g:"ष", o:"ष् + क् + र"},
+  {n:225, a:"ष", b:"ट", c:"", d:"", r:"ष्ट", i:"ṣṭa", g:"ष", o:"ष् + ट"},
+  {n:226, a:"ष", b:"ट", c:"य", d:"", r:"ष्ट्य", i:"ṣṭya", g:"ष", o:"ष् + ट् + य"},
+  {n:227, a:"ष", b:"ट", c:"र", d:"", r:"ष्ट्र", i:"ṣṭra", g:"ष", o:"ष् + ट् + र"},
+  {n:228, a:"ष", b:"ट", c:"र", d:"य", r:"ष्ट्र्य", i:"ṣṭrya", g:"ष", o:"ष् + ट् + र् + य"},
+  {n:229, a:"ष", b:"ट", c:"व", d:"", r:"ष्ट्व", i:"ṣṭva", g:"ष", o:"ष् + ट् + व"},
+  {n:230, a:"ष", b:"ठ", c:"", d:"", r:"ष्ठ", i:"ṣṭha", g:"ष", o:"ष् + ठ"},
+  {n:231, a:"ष", b:"ठ", c:"य", d:"", r:"ष्ठ्य", i:"ṣṭhya", g:"ष", o:"ष् + ठ् + य"},
+  {n:232, a:"ष", b:"ण", c:"", d:"", r:"ष्ण", i:"ṣṇa", g:"ष", o:"ष् + ण"},
+  {n:233, a:"ष", b:"ण", c:"य", d:"", r:"ष्ण्य", i:"ṣṇya", g:"ष", o:"ष् + ण् + य"},
+  {n:234, a:"ष", b:"प", c:"", d:"", r:"ष्प", i:"ṣpa", g:"ष", o:"ष् + प"},
+  {n:235, a:"ष", b:"प", c:"र", d:"", r:"ष्प्र", i:"ṣpra", g:"ष", o:"ष् + प् + र"},
+  {n:236, a:"ष", b:"म", c:"", d:"", r:"ष्म", i:"ṣma", g:"ष", o:"ष् + म"},
+  {n:237, a:"ष", b:"य", c:"", d:"", r:"ष्य", i:"ṣya", g:"ष", o:"ष् + य"},
+  {n:238, a:"ष", b:"व", c:"", d:"", r:"ष्व", i:"ṣva", g:"ष", o:"ष् + व"},
+  {n:239, a:"ष", b:"स", c:"", d:"", r:"ष्स", i:"ṣsa", g:"ष", o:"ष् + स"},
+  {n:240, a:"स", b:"क", c:"", d:"", r:"स्क", i:"ska", g:"स", o:"स् + क"},
+  {n:241, a:"स", b:"क", c:"र", d:"", r:"स्क्र", i:"skra", g:"स", o:"स् + क् + र"},
+  {n:242, a:"स", b:"ख", c:"", d:"", r:"स्ख", i:"skha", g:"स", o:"स् + ख"},
+  {n:243, a:"स", b:"त", c:"", d:"", r:"स्त", i:"sta", g:"स", o:"स् + त"},
+  {n:244, a:"स", b:"त्र", c:"", d:"", r:"स्त्र", i:"stra", g:"स", o:"स् + त् + र"},
+  {n:245, a:"स", b:"त", c:"य", d:"", r:"स्त्य", i:"stya", g:"स", o:"स् + त् + य"},
+  {n:246, a:"स", b:"त", c:"व", d:"", r:"स्त्व", i:"stva", g:"स", o:"स् + त् + व"},
+  {n:247, a:"स", b:"थ", c:"", d:"", r:"स्थ", i:"stha", g:"स", o:"स् + थ"},
+  {n:248, a:"स", b:"थ", c:"य", d:"", r:"स्थ्य", i:"sthya", g:"स", o:"स् + थ् + य"},
+  {n:249, a:"स", b:"न", c:"", d:"", r:"स्न", i:"sna", g:"स", o:"स् + न"},
+  {n:250, a:"स", b:"प", c:"", d:"", r:"स्प", i:"spa", g:"स", o:"स् + प"},
+  {n:251, a:"स", b:"फ", c:"", d:"", r:"स्फ", i:"spha", g:"स", o:"स् + फ"},
+  {n:252, a:"स", b:"म", c:"", d:"", r:"स्म", i:"sma", g:"स", o:"स् + म"},
+  {n:253, a:"स", b:"म", c:"य", d:"", r:"स्म्य", i:"smya", g:"स", o:"स् + म् + य"},
+  {n:254, a:"स", b:"य", c:"", d:"", r:"स्य", i:"sya", g:"स", o:"स् + य"},
+  {n:255, a:"स", b:"र", c:"", d:"", r:"स्र", i:"sra", g:"स", o:"स् + र"},
+  {n:256, a:"स", b:"व", c:"", d:"", r:"स्व", i:"sva", g:"स", o:"स् + व"},
+  {n:257, a:"स", b:"स", c:"", d:"", r:"स्स", i:"ssa", g:"स", o:"स् + स"}
+];
+let currentPos = 0;
+let currentIndex = 0;
+let filtered = ITEMS.slice();
+let autoTimer = null, autoChainTimer = null, autoRunning = false;
+let animating = false;
+
+const partsEl = document.getElementById("parts");
+const stageEl = document.getElementById("stage");
+const resultEl = document.getElementById("result");
+const comboEq = document.getElementById("comboEq");
+const comboStage = document.getElementById("comboStage");
+const resultHint = document.getElementById("resultHint");
+const giftScene = document.getElementById("giftScene");
+const giftBox = document.getElementById("giftBox");
+const giftLid = document.getElementById("giftLid");
+const giftInside = document.getElementById("giftInside");
+const giftBeam = document.getElementById("giftBeam");
+const giftGlow = document.getElementById("giftGlow");
+const giftParticles = document.getElementById("giftParticles");
+const chipsEl = document.getElementById("chips");
+const countLabel = document.getElementById("countLabel");
+const groupSelect = document.getElementById("groupSelect");
+const autoBtn = document.getElementById("autoBtn");
+const autoVoice = document.getElementById("autoVoice");
+const repeatVoice = document.getElementById("repeatVoice");
+const playBtn = document.getElementById("playBtn");
+
+function initGroups(){
+  const groups = [...new Set(ITEMS.map(x=>x.g))];
+  groups.forEach(g=>{
+    const o = document.createElement("option");
+    o.value = g; o.textContent = "首辅音 " + g + " (" + (PART_LATIN[g]||g) + "a)";
+    groupSelect.appendChild(o);
+  });
+}
+
+function renderChips(){
+  chipsEl.innerHTML = "";
+  const groupsMap = new Map();
+  filtered.forEach(item=>{
+    if(!groupsMap.has(item.g)) groupsMap.set(item.g, []);
+    groupsMap.get(item.g).push(item);
+  });
+  let pos = 0;
+  groupsMap.forEach((items,g)=>{
+    const sec = document.createElement("div");
+    sec.className = "group";
+    const h = document.createElement("div");
+    h.className = "group-title";
+    h.textContent = g + " (" + (PART_LATIN[g]||g) + "a) 组 · " + items.length + " 条";
+    sec.appendChild(h);
+    const grid = document.createElement("div");
+    grid.className = "chips";
+    items.forEach(item=>{
+      const thisPos = pos++;
+      const b = document.createElement("button");
+      b.className = "chip" + (thisPos===currentPos ? " active" : "");
+      const n = [item.a,item.b,item.c,item.d].filter(Boolean).length;
+      const style = "background:"+partGradient(n)+";-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent";
+      b.innerHTML = '<span class="dev" style="'+style+'">'+item.r+'</span><span class="lat">'+item.i+'</span>';
+      b.addEventListener("click",()=>{ stopAuto(); load(thisPos); assemble(); });
+      grid.appendChild(b);
+    });
+    sec.appendChild(grid);
+    chipsEl.appendChild(sec);
+  });
+  countLabel.textContent = "共 " + filtered.length + " 条 · " + groupsMap.size + " 组";
+}
+
+/* 揭晓区渲染：公式置顶 + 部件相向聚拢合成连写字形（单辅音组合动画模式） */
+function renderReveal(item, pieceCount){
+  const seq = [item.a, item.b, item.c, item.d].filter(Boolean);
+  const n = seq.length;
+  const gradient = partGradient(pieceCount || n);
+  const gclip = "background:" + gradient + ";-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent";
+  /* 公式：iast=结果=旧部件(virāma逐辅音)=PDF新部件(合体簇分组)（四段核对等式） */
+  const partsHtml = seq.map((t, i) =>
+    '<span class="e-p" style="color:' + PALETTE[i % PALETTE.length] + '">' + t + '</span>'
+  ).join('<span class="op"> + </span>');
+  const oldSeq = (item.o || "").split(" + ").filter(Boolean);
+  const oldHtml = oldSeq.map(t =>
+    '<span class="e-op">' + t + '</span>'
+  ).join('<span class="op"> + </span>');
+  comboEq.innerHTML =
+    '<span class="e-iast">' + item.i + '</span><span class="op">=</span>' +
+    '<span class="e-res" style="' + gclip + '">' + item.r + '</span>' +
+    '<span class="op">=</span>' + oldHtml +
+    '<span class="op">=</span>' + partsHtml;
+  /* 舞台：部件从两侧相向聚拢 → 合成连写字形 */
+  comboStage.innerHTML = seq.map((t, i) => {
+    const dx = (i - (n - 1) / 2) * 74;
+    return '<span class="mp" style="color:' + PALETTE[i % PALETTE.length] +
+      ';--dx:' + dx + 'px;animation-delay:' + (i * 70) + 'ms">' + t + '</span>';
+  }).join('') +
+  '<span class="mres" style="' + gclip + '">' + item.r + '</span>';
+  resultEl.classList.remove("go");
+  void resultEl.offsetWidth;
+  requestAnimationFrame(function(){ resultEl.classList.add("go"); });
+}
+
+/* 礼盒复位：取消所有 forwards 动画，瞬间合盖，清空上一轮的彩纸与字形 */
+function resetGift(){
+  giftScene.classList.remove("open");
+  [giftLid, giftBox, giftInside, giftBeam, giftGlow].forEach(el=>{
+    if(el && el.getAnimations) el.getAnimations().forEach(a=>a.cancel());
+  });
+  giftParticles.innerHTML = "";
+  resultEl.classList.remove("show");
+  resultEl.classList.remove("go");
+  comboEq.innerHTML = "";
+  comboStage.innerHTML = "";
+  resultHint.textContent = "轻点礼盒 · 开启拼合";
+}
+
+/* 开盖瞬间从盒口抛洒彩纸 */
+function burstConfetti(){
+  giftParticles.innerHTML = "";
+  const colors = ["#d94f38","#2f9e5b","#2f6fd8","#8e5bb5","#e0b24a","#f2a23f"];
+  for(let i=0;i<18;i++){
+    const c = document.createElement("i");
+    c.className = "confetti";
+    c.style.background = colors[i % colors.length];
+    c.style.left = (50 + (Math.random()*2-1)*6) + "%";
+    c.style.width = (6 + (i%3)*3) + "px";
+    c.style.height = (9 + (i%4)*3) + "px";
+    if(i%3===0) c.style.borderRadius = "50%";
+    giftParticles.appendChild(c);
+    const dx = (Math.random()*2-1) * 145;
+    const up = 95 + Math.random()*110;
+    c.animate([
+      {transform:"translate(0,0) rotate(0deg)",opacity:0,offset:0},
+      {transform:"translate("+(dx*.5)+"px,-"+up+"px) rotate("+(180+i*30)+"deg)",opacity:1,offset:.36},
+      {transform:"translate("+dx+"px,"+(up*.22)+"px) rotate("+(360+i*40)+"deg)",opacity:0,offset:1}
+    ],{duration:1100+Math.random()*700,delay:Math.random()*180,
+       easing:"cubic-bezier(.2,.6,.4,1)",fill:"forwards"});
+  }
+}
+
+function load(pos){
+  stopVoice();
+  if(pos < 0) pos = filtered.length - 1;
+  if(pos >= filtered.length) pos = 0;
+  currentPos = pos;
+  currentIndex = ITEMS.indexOf(filtered[pos]);
+  updateVoiceStatus();
+  const item = ITEMS[currentIndex];
+  partsEl.innerHTML = "";
+  const seq = [item.a, item.b, item.c, item.d].filter(Boolean);
+  seq.forEach((txt, i)=>{
+    const isFinal = (i === seq.length-1);
+    const d = document.createElement("div");
+    d.className = "piece p" + (i+1);
+    d.innerHTML = '<span class="p-lat">' + partLatin(txt, isFinal) + '</span><span class="p-dev">' + txt + '</span>';
+    partsEl.appendChild(d);
+    if(i < seq.length-1){
+      const j = document.createElement("div");
+      j.className = "join"; j.textContent = "+";
+      partsEl.appendChild(j);
+    }
+  });
+  resetGift();
+  stageEl.classList.remove("opened");
+  animating = false;
+  playBtn.textContent = "开始拼合";
+  chipsEl.querySelectorAll(".chip").forEach((c,k)=> c.classList.toggle("active", k===pos));
+}
+
+function assemble(){
+  if(animating) return;
+  const nodes = [...partsEl.children];
+  if(!nodes.length) return;
+  const pieceCount = partsEl.querySelectorAll(".piece").length;
+  animating = true;
+  primeVoice();
+  playBtn.textContent = "准备拼合…";
+  resultHint.textContent = "先看清各部件…";
+  stageEl.classList.remove("opened");  // 让部件区回到文档流，正确计算飞入起点
+
+  // 若上一轮已开盖，先瞬间复位，再重新装盒
+  giftScene.classList.remove("open");
+  [giftLid, giftBox, giftInside, giftBeam, giftGlow].forEach(el=>{
+    if(el && el.getAnimations) el.getAnimations().forEach(a=>a.cancel());
+  });
+  giftParticles.innerHTML = "";
+  resultEl.classList.remove("show");
+  resultEl.classList.remove("go");
+  comboEq.innerHTML = "";
+  comboStage.innerHTML = "";
+
+  // 部件（含「+」号）逐个飞入礼盒口
+  const boxRect = giftBox.getBoundingClientRect();
+  const tx = boxRect.left + boxRect.width/2;
+  const ty = boxRect.top + 72;
+  const fly = 1050, step = 260;
+  const PRE_PAUSE = 900;   /* 拼合前稍作停留：先静止展示部件，再开始飞入 */
+  let lastDelay = 0;
+  window.setTimeout(()=>{
+    if(!animating) return;
+    playBtn.textContent = "开启中…";
+    resultHint.textContent = "";
+  }, PRE_PAUSE);
+  nodes.forEach((p,i)=>{
+    const r = p.getBoundingClientRect();
+    const dx = tx - (r.left + r.width/2);
+    const dy = ty - (r.top + r.height/2);
+    const delay = PRE_PAUSE + i*step;
+    lastDelay = delay;
+    p.animate([
+      {transform:"translate(0,0) scale(1) rotate(0deg)",opacity:1,offset:0},
+      {transform:"translate("+(dx*.35)+"px,"+(dy*.35-42)+"px) scale(1.12) rotate("+(i%2?8:-8)+"deg)",opacity:1,offset:.45},
+      {transform:"translate("+dx+"px,"+dy+"px) scale(.16) rotate("+(i%2?22:-22)+"deg)",opacity:0,offset:1}
+    ],{duration:fly,delay:delay,easing:"cubic-bezier(.35,.05,.25,1)",fill:"forwards"});
+  });
+
+  const base = fly + lastDelay;
+  const item = ITEMS[currentIndex];
+  const myN = item.n;
+
+  // 装满了，盒子轻轻晃两下
+  window.setTimeout(()=>{
+    giftBox.animate([
+      {transform:"translateX(-50%) rotate(0deg)"},
+      {transform:"translateX(-50%) rotate(-3.5deg)"},
+      {transform:"translateX(-50%) rotate(3.5deg)"},
+      {transform:"translateX(-50%) rotate(-2deg)"},
+      {transform:"translateX(-50%) rotate(0deg)"}
+    ],{duration:420,easing:"ease-in-out"});
+  }, base + 40);
+
+  // 掀盖：光柱、光晕、彩纸一起出来
+  window.setTimeout(()=>{
+    giftScene.classList.add("open");
+    giftLid.animate([
+      {transform:"translateX(-50%) translate(0,0) rotate(0deg)",opacity:1,offset:0},
+      {transform:"translateX(-50%) translate(0,-26px) rotate(-8deg)",opacity:1,offset:.3},
+      {transform:"translateX(-50%) translate(78px,-128px) rotate(30deg)",opacity:0,offset:1}
+    ],{duration:760,easing:"cubic-bezier(.25,.7,.3,1)",fill:"forwards"});
+    giftInside.animate([
+      {opacity:0},{opacity:1,offset:.25},{opacity:.85,offset:1}
+    ],{duration:700,fill:"forwards"});
+    giftBeam.animate([
+      {opacity:0,transform:"translateX(-50%) scaleY(.4)"},
+      {opacity:.9,transform:"translateX(-50%) scaleY(1)",offset:.35},
+      {opacity:0,transform:"translateX(-50%) scaleY(1.15)",offset:1}
+    ],{duration:1200,easing:"ease-out",fill:"forwards"});
+    giftGlow.animate([
+      {opacity:0,transform:"translateX(-50%) scale(.5)"},
+      {opacity:1,transform:"translateX(-50%) scale(1.15)",offset:.35},
+      {opacity:0,transform:"translateX(-50%) scale(1.5)",offset:1}
+    ],{duration:1300,easing:"ease-out",fill:"forwards"});
+    burstConfetti();
+  }, base + 400);
+
+  // 公式置顶 + 部件相向合并动画（学习「单辅音组合元音动画」模式）
+  window.setTimeout(()=>{
+    renderReveal(item, pieceCount);
+    resultEl.classList.add("show");
+    autoPlayFemale(myN);   /* 开盖、字形出现即自动读女声 */
+  }, base + 540);
+
+  window.setTimeout(()=>{
+    animating = false;
+    stageEl.classList.add("opened");
+    playBtn.textContent = "重新拼合";
+    resultHint.textContent = "轻点礼盒可再开一次";
+  }, base + 1560);
+}
+
+function next(){ load(currentPos+1); }
+function prev(){ load(currentPos-1); }
+
+function stopAuto(){
+  if(autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+  if(autoChainTimer){ clearTimeout(autoChainTimer); autoChainTimer = null; }
+  autoRunning = false;
+  autoBtn.classList.remove("on");
+  autoBtn.textContent = "自动播放";
+}
+function scheduleNext(delay){
+  if(autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+  if(!autoRunning) return;
+  if(autoChainTimer) clearTimeout(autoChainTimer);
+  autoChainTimer = window.setTimeout(()=>{
+    autoChainTimer = null;
+    if(!autoRunning) return;
+    next(); assemble();
+  }, delay);
+}
+
+/* ---------- 真人录音：女声已导入，男声按要求暂不导入 ---------- */
+const voicePlayer = document.getElementById("voicePlayer");
+const voiceStatus = document.getElementById("voiceStatus");
+const maleBtn = document.getElementById("maleBtn");
+const femaleBtn = document.getElementById("femaleBtn");
+/* 收集表原始序号 n -> audio/C%03d_female.m4a（男声不导入） */
+const AUDIO_FEMALE_N = [
+  1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,17,18,19,
+  20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,
+  38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,
+  56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,
+  74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,
+  92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,
+  110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,
+  128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,
+  146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,
+  164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,
+  182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,
+  200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,
+  218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,
+  236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,
+  254,255,256,257,
+];
+const AUDIO_MALE_N = [];
+const AUDIO_FEMALE_SET = new Set(AUDIO_FEMALE_N);
+const AUDIO_MALE_SET = new Set(AUDIO_MALE_N);
+function audioFile(n, voice, x3){
+  var sc = new URLSearchParams(location.search).get("sharecode");
+  var q = sc ? "?sharecode=" + encodeURIComponent(sc) : "";
+  return "./audio/C" + String(n).padStart(3,"0") + "_" + voice +
+    (x3 ? "_x3" : "") + ".m4a" + q;
+}
+/* voiceSeq：每次开始/停止播放都递增，让旧的延迟回调与预热全部失效 */
+let voiceSeq = 0, voiceRepeatTotal = 1, voiceOnDone = null, voiceMeta = null, voiceShownRound = 0;
+function stopVoice(){
+  voiceSeq++; voiceOnDone = null; voiceMeta = null;
+  try{ voicePlayer.pause(); voicePlayer.muted = false; }catch(e){}
+}
+/* 三遍已拼进同一个音频文件，一次 play() 播完；ended 只负责收尾 */
+voicePlayer.addEventListener("ended", ()=>{
+  if(voicePlayer.dataset.vseq !== String(voiceSeq)) return;  /* 预热或已切换条目 */
+  if(!voiceMeta) return;
+  voiceStatus.textContent = "播放完毕：第 " + voiceMeta.n + " 条 " + voiceMeta.r +
+    " · " + voiceMeta.label + (voiceRepeatTotal > 1 ? "（连读 3 遍）" : "（真人录音）");
+  const cb = voiceOnDone; voiceOnDone = null;
+  if(cb) cb();
+});
+/* 按总时长均分显示当前第几遍（不打断音频） */
+voicePlayer.addEventListener("timeupdate", ()=>{
+  if(voiceRepeatTotal < 2 || !voiceMeta || !voicePlayer.duration ||
+     voicePlayer.dataset.vseq !== String(voiceSeq)) return;
+  const k = Math.min(voiceRepeatTotal,
+    Math.floor(voicePlayer.currentTime / (voicePlayer.duration / voiceRepeatTotal)) + 1);
+  if(k === voiceShownRound) return;
+  voiceShownRound = k;
+  voiceStatus.textContent = "正在播放：第 " + voiceMeta.n + " 条 " + voiceMeta.r +
+    " · " + voiceMeta.label + "（第 " + k + "/" + voiceRepeatTotal + " 遍）";
+});
+function updateVoiceStatus(){
+  const item = ITEMS[currentIndex];
+  if(!item) return;
+  const f = AUDIO_FEMALE_SET.has(item.n), m = AUDIO_MALE_SET.has(item.n);
+  voiceStatus.textContent = "第 " + item.n + " 条 · " +
+    (f ? "女声 ✓ 已导入" : "女声 待录") + " · " +
+    (m ? "男声 ✓ 已导入" : "男声 未导入");
+}
+/* ---------- 拼合完成自动播放女声 ---------- */
+let primeSeq = 0;
+/* 用户点击「开始拼合」时，在手势同步栈内静音预热，解锁移动端媒体播放资格 */
+function primeVoice(){
+  voiceSeq++; voiceOnDone = null;
+  voicePlayer.dataset.vseq = "prime";   /* 静音预热的结束事件一律忽略 */
+  if(!autoVoice.checked) return;
+  const item = ITEMS[currentIndex];
+  if(!item || !AUDIO_FEMALE_SET.has(item.n)) return;
+  const my = ++primeSeq;
+  try{
+    voicePlayer.muted = true;
+    voicePlayer.src = audioFile(item.n, "female");
+    const p = voicePlayer.play();
+    if(p && p.then) p.then(()=>{
+      if(my !== primeSeq) return;   /* 已被正式播放接管 */
+      try{ voicePlayer.pause(); voicePlayer.currentTime = 0; }catch(e){}
+    }).catch(()=>{});
+  }catch(e){}
+}
+function autoPlayFemale(expectedN){
+  const noPlay = ()=>{ if(autoRunning) scheduleNext(4000); };
+  if(!autoVoice.checked){ noPlay(); return; }
+  const item = ITEMS[currentIndex];
+  if(!item || item.n !== expectedN || !AUDIO_FEMALE_SET.has(item.n)){ noPlay(); return; }
+  if(autoTimer){ clearTimeout(autoTimer); autoTimer = null; }  /* 改由三遍播完驱动 */
+  playVoice("female", autoRunning ? ()=>scheduleNext(650) : null);
+}
+function playVoice(voice, onDone){
+  const item = ITEMS[currentIndex];
+  if(!item) return;
+  const set = voice === "male" ? AUDIO_MALE_SET : AUDIO_FEMALE_SET;
+  const label = voice === "male" ? "男声" : "女声";
+  if(!set.has(item.n)){
+    voiceStatus.textContent = voice === "male"
+      ? "男声录音暂未导入（本版按要求只导入女声）"
+      : "第 " + item.n + " 条还没有女声录音，可到收集表上传后再导入";
+    if(onDone) onDone();
+    return;
+  }
+  primeSeq++;                 /* 让尚未 resolve 的静音预热失效 */
+  stopVoice();
+  const my = ++voiceSeq;
+  voicePlayer.dataset.vseq = String(my);
+  const useX3 = (voice === "female" && repeatVoice.checked);
+  voiceRepeatTotal = useX3 ? 3 : 1;
+  voiceShownRound = 0;
+  voiceOnDone = onDone || null;
+  voiceMeta = {n:item.n, r:item.r, label:label};
+  voicePlayer.muted = false; /* 预热是静音的，正式播放必须出声 */
+  voicePlayer.src = audioFile(item.n, voice, useX3);
+  try{ voicePlayer.currentTime = 0; }catch(e){}
+  const pr = voicePlayer.play();
+  if(pr && pr.catch) pr.catch(()=>{
+    if(my !== voiceSeq) return;
+    voiceStatus.textContent = voicePlayer.error
+      ? "音频无法解码，请到收集表重新上传该条录音"
+      : "若没出声，请再点一次「"+label+"」或调高音量";
+  });
+  voiceStatus.textContent = "正在播放：第 " + item.n + " 条 " + item.r + " · " + label +
+    (voiceRepeatTotal > 1 ? "（第 1/" + voiceRepeatTotal + " 遍）" : "（真人录音）");
+}
+maleBtn.addEventListener("click", ()=>playVoice("male"));
+femaleBtn.addEventListener("click", ()=>playVoice("female"));
+autoVoice.addEventListener("change", ()=>{ if(!autoVoice.checked) stopVoice(); });
+
+document.getElementById("playBtn").addEventListener("click", assemble);
+giftBox.addEventListener("click", assemble);
+document.getElementById("nextBtn").addEventListener("click",()=>{stopAuto(); next();});
+document.getElementById("prevBtn").addEventListener("click",()=>{stopAuto(); prev();});
+autoBtn.addEventListener("click",()=>{
+  if(autoRunning){ stopAuto(); return; }
+  autoRunning = true;
+  autoBtn.classList.add("on"); autoBtn.textContent = "停止播放";
+  load(currentPos); assemble();
+  /* 兜底：音频异常或未导入时 14 秒后仍能轮播；正常由三遍播完驱动 */
+  if(autoTimer) clearTimeout(autoTimer);
+  autoTimer = window.setTimeout(()=>{ if(autoRunning) scheduleNext(0); }, 14000);
+});
+groupSelect.addEventListener("change",()=>{
+  stopAuto();
+  const g = groupSelect.value;
+  filtered = g==="all" ? ITEMS.slice() : ITEMS.filter(x=>x.g===g);
+  load(0); renderChips();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key===" "){e.preventDefault(); assemble();}
+  if(e.key==="ArrowRight"){stopAuto(); next();}
+  if(e.key==="ArrowLeft"){stopAuto(); prev();}
+});
+
+initGroups();
+load(0);
+renderChips();
+</script>
+</body>
+</html>
