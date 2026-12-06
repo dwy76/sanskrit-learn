@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>梵文大词典 · 梵语字母拼合大转盘</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#f7f2ea}
+  /* 顶部居中条：按钮独占一条顶栏，iframe 从栏下开始，完全不遮挡字典文字 */
+  .topbar{
+    position:fixed;left:0;right:0;top:0;z-index:9999;
+    height:calc(46px + env(safe-area-inset-top,0px));
+    padding-top:env(safe-area-inset-top,0px);
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(247,242,234,.96);
+    border-bottom:1px solid rgba(120,80,20,.16);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  }
+  /* iframe 是替换元素：绝对定位只给 top+bottom 时会取固有高度 150px、bottom 被忽略，
+     必须显式给 height 才能铺满；再加 JS 按 innerHeight 兜底（移动 webview 地址栏伸缩） */
+  #dictFrame{
+    position:absolute;left:0;right:0;width:100%;
+    top:calc(46px + env(safe-area-inset-top,0px));
+    height:calc(100vh - 46px - env(safe-area-inset-top,0px));
+    border:0;background:#fff
+  }
+  .back-btn{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 18px;border-radius:999px;border:1px solid rgba(120,80,20,.28);
+    background:rgba(255,252,244,.94);color:#7c4a12;
+    font:600 14px/1 "PingFang SC","Microsoft YaHei",sans-serif;
+    text-decoration:none;white-space:nowrap;
+    box-shadow:0 3px 10px rgba(80,50,10,.18),0 1px 3px rgba(80,50,10,.12);
+    cursor:pointer;-webkit-tap-highlight-color:transparent;
+    transition:transform .12s,background .15s;
+  }
+  .back-btn:hover{background:#fff7e8}
+  .back-btn:active{transform:scale(.96)}
+  .back-btn .arrow{font-size:15px;line-height:1}
+  /* 极窄屏按钮更紧凑 */
+  @media (max-width:400px){
+    .back-btn{padding:7px 13px;font-size:12px}
+    .topbar{height:calc(40px + env(safe-area-inset-top,0px))}
+    #dictFrame{
+      top:calc(40px + env(safe-area-inset-top,0px));
+      height:calc(100vh - 40px - env(safe-area-inset-top,0px));
+    }
+  }
+</style>
+</head>
+<body>
+<div class="topbar"><a class="back-btn" href="./index.html" title="返回梵语字母拼合大转盘"><span class="arrow">←</span>返回转盘</a></div>
+<iframe id="dictFrame" src="https://fan.yoogaa.vip/" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade" title="梵文大词典"></iframe>
+<script>
+/* iframe 高度兜底：按实际视口高度撑满（移动 webview 地址栏伸缩时 vh 可能失真） */
+(function(){
+  var f=document.getElementById('dictFrame');
+  function size(){
+    var tb=document.querySelector('.topbar');
+    var h=(window.innerHeight||document.documentElement.clientHeight)-(tb?tb.offsetHeight:46);
+    if(h>80)f.style.height=h+'px';
+  }
+  size();
+  window.addEventListener('resize',size);
+  window.addEventListener('orientationchange',size);
+  if(window.visualViewport){window.visualViewport.addEventListener('resize',size);}
+})();
+</script>
+<script>(function(){var s=new URLSearchParams(location.search).get('sharecode');var a=document.querySelector('.back-btn');if(a&&s)a.href='./index.html?sharecode='+encodeURIComponent(s);})();</script>
+</body>
+</html>
