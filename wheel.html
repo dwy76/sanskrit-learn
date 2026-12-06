@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="page-version" content="cb-1">
+<script>
+/* 微信可能缓存整页 HTML：进入时换一个唯一参数，强制读取服务端最新版。
+   跳转前先 HEAD 探测服务端可达（3 次退避重试），r.ok 才跳转；
+   全部失败则停留当前页（缓存内容），避免跳进报错页。 */
+(function(){
+  try{
+    var p=new URLSearchParams(location.search);
+    if(p.has('_w'))return;
+    p.set('_w',Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+    var url=location.pathname+'?'+p.toString()+location.hash;
+    if(typeof fetch!=='function'){location.replace(url);return;}
+    var n=0;
+    (function go(){
+      fetch(url,{method:'HEAD',cache:'no-store'}).then(function(r){
+        if(r.ok){location.replace(url);}
+        else if(++n<3){setTimeout(go,500*n);}
+      }).catch(function(){
+        if(++n<3){setTimeout(go,500*n);}
+      });
+    })();
+  }catch(e){}
+})();
+</script>
+<title>辅音连写（同步大转盘）</title>
+<style>
+  :root{
+    --paper:#f7f0df;
+    --paper-deep:#efe2c3;
+    --ink:#3a2c1a;
+    --ink-soft:#6b5a42;
+    --red:#d94f38;
+    --green:#2f9e5b;
+    --line:#cbb993;
+    --shadow:0 10px 30px rgba(84,60,24,.16);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%,#fff9e9 0,transparent 38%),
+      radial-gradient(circle at 88% 92%,#eee0bd 0,transparent 42%),
+      var(--paper);
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+  header{text-align:center;margin-bottom:22px}
+  h1{font-size:28px;margin:0 0 6px;letter-spacing:2px}
+  .sub{font-size:14px;color:var(--ink-soft);margin:0}
+  .legend{
+    display:flex;gap:18px;justify-content:center;flex-wrap:wrap;
+    margin:14px 0 22px;font-size:13px;color:var(--ink-soft)
+  }
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .dot.r{background:var(--red)} .dot.g{background:var(--green)}
+
+  .stage{
+    position:relative;
+    background:rgba(255,252,240,.86);
+    border:1px solid var(--line);
+    border-radius:22px;
+    box-shadow:var(--shadow);
+    padding:26px 24px 22px;
+    min-height:320px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .stage::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:repeating-linear-gradient(90deg,rgba(160,130,70,.04) 0 1px,transparent 1px 24px);
+  }
+  .parts-row{
+    display:flex;align-items:center;justify-content:center;gap:16px;
+    position:relative;z-index:2;flex-wrap:wrap;
+  }
+  /* 开盖后部件区脱离文档流，手机上不再留一大块空白 */
+  .stage.opened .parts-row{
+    position:absolute;top:0;left:0;right:0;
+    opacity:0;pointer-events:none;
+  }
+  .piece{
+    width:104px;height:118px;border-radius:18px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    font-size:46px;line-height:1;
+    background:#fffdf5;border:2px solid currentColor;
+    box-shadow:0 8px 18px rgba(80,55,20,.12);
+    font-family:"TableDev","Nirmala UI",serif;
+    will-change:transform,opacity;
+  }
+  .p-lat{font-family:Georgia,"Times New Roman",serif;font-size:15px;line-height:1;opacity:.72;letter-spacing:.5px}
+  .p-dev{line-height:1}
+  .piece.p1{color:var(--red)}
+  .piece.p2{color:var(--green)}
+  .join{
+    font-size:26px;color:var(--ink-soft);font-weight:300;
+    position:relative;z-index:2;
+  }
+  .arrow{
+    margin:14px 0 4px;font-size:22px;color:var(--ink-soft);
+    position:relative;z-index:2;
+  }
+  /* ===== 礼物盒：部件飞入 → 轻晃 → 开盖 → 天城体升起 ===== */
+  .gift-scene{
+    position:relative;
+    width:100%;height:290px;
+    flex:0 0 auto;
+    margin-top:2px;z-index:2;
+  }
+  .gift-glow{
+    position:absolute;left:50%;bottom:112px;transform:translateX(-50%);
+    width:260px;height:260px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,238,178,.9) 0%,rgba(255,229,158,.3) 45%,transparent 72%);
+    opacity:0;pointer-events:none;z-index:1;
+  }
+  .gift-beam{
+    position:absolute;left:50%;bottom:128px;transform:translateX(-50%);
+    width:190px;height:180px;z-index:1;pointer-events:none;opacity:0;
+    transform-origin:50% 100%;
+    background:linear-gradient(180deg,rgba(255,245,205,0) 0%,rgba(255,238,180,.55) 55%,rgba(255,248,220,.95) 100%);
+    clip-path:polygon(36% 100%,64% 100%,100% 0,0 0);
+    filter:blur(3px);
+  }
+  .gift-particles{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+  .confetti{position:absolute;bottom:130px;width:8px;height:12px;border-radius:2px;opacity:0}
+
+  .gift-reveal{
+    position:absolute;left:50%;bottom:150px;transform:translateX(-50%);
+    width:94%;text-align:center;z-index:6;pointer-events:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  }
+  .gift-reveal .iast{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:23px;letter-spacing:2px;color:#8a6d40;
+    opacity:0;margin-bottom:2px;
+  }
+  .gift-reveal.show .iast{opacity:1}
+  .gift-reveal .char{
+    font-family:"TableDev","Nirmala UI",serif;
+    font-size:74px;line-height:1.12;color:var(--ink);
+    opacity:0;
+  }
+  .gift-reveal.show .char{opacity:1}
+  .gift-hint{
+    position:absolute;bottom:0;left:0;width:100%;text-align:center;
+    font-size:12px;color:#9a886b;letter-spacing:1px;z-index:8;pointer-events:none;
+  }
+
+  .gift-box{
+    position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+    width:240px;height:190px;z-index:3;
+    transform-origin:50% 100%;cursor:pointer;
+  }
+  /* 兜底终态：即便浏览器不支持 WAAPI，开盖后也能保持「盖已掀开、盒口可见」 */
+  .gift-scene.open .gift-lid{
+    transform:translateX(-50%) translate(78px,-128px) rotate(30deg);opacity:0;
+  }
+  .gift-scene.open .gift-inside{opacity:.85}
+  .gift-box:hover{filter:brightness(1.03)}
+  .gift-box:active{filter:brightness(.98)}
+  .gift-shadow{
+    position:absolute;left:50%;bottom:16px;transform:translateX(-50%);
+    width:230px;height:26px;border-radius:50%;
+    background:radial-gradient(ellipse,rgba(90,60,20,.28),transparent 70%);
+    filter:blur(4px);z-index:0;
+  }
+  .gift-inside{
+    position:absolute;left:50%;bottom:124px;transform:translateX(-50%);
+    width:186px;height:18px;border-radius:50%;
+    background:radial-gradient(ellipse at 50% 42%,#6d4520 0%,#a97a3e 62%,#d8ae70 100%);
+    box-shadow:inset 0 4px 8px rgba(60,35,10,.5);
+    opacity:0;z-index:3;
+  }
+  .gift-body{
+    position:absolute;left:50%;bottom:28px;transform:translateX(-50%);
+    width:198px;height:96px;border-radius:5px 5px 12px 12px;
+    background:linear-gradient(180deg,#f8e8c6 0%,#eed3a0 46%,#ddb877 100%);
+    border:1px solid #c9a768;
+    box-shadow:inset 0 10px 20px rgba(255,255,255,.55),inset 0 -8px 16px rgba(150,105,45,.18),0 14px 26px rgba(90,60,20,.2);
+    z-index:2;overflow:hidden;
+  }
+  .gift-body::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(105deg,rgba(255,255,255,.35) 0%,transparent 32%,transparent 70%,rgba(120,80,30,.12) 100%);
+  }
+  .ribbon-v{
+    position:absolute;left:50%;top:0;bottom:0;width:26px;transform:translateX(-50%);
+    background:linear-gradient(90deg,#a9352a 0%,#d94f38 28%,#ef7a5f 52%,#c9402f 78%,#9e3125 100%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);z-index:2;
+  }
+  .lotus-mark{
+    position:absolute;top:50%;left:26px;transform:translateY(-50%);
+    color:#b08b3e;opacity:.6;font-size:22px;z-index:1;
+  }
+  .lotus-mark.r{left:auto;right:26px}
+  .gift-lid{
+    position:absolute;left:50%;bottom:110px;transform:translateX(-50%);
+    width:222px;height:44px;z-index:5;transform-origin:12% 100%;
+  }
+  .lid-face{
+    position:absolute;inset:0;border-radius:8px 8px 4px 4px;
+    background:linear-gradient(180deg,#fdf1d4 0%,#f2daa9 55%,#e4c184 100%);
+    border:1px solid #c9a768;
+    box-shadow:0 10px 20px rgba(90,60,20,.24),inset 0 5px 12px rgba(255,255,255,.65);
+  }
+  .lid-ribbon-v{
+    position:absolute;left:50%;top:0;bottom:0;width:26px;transform:translateX(-50%);
+    background:linear-gradient(90deg,#a9352a,#d94f38 30%,#ef7a5f 52%,#c9402f 78%,#9e3125);z-index:2;
+  }
+  .lid-lotus{
+    position:absolute;top:50%;left:30px;transform:translateY(-50%);
+    color:#b08b3e;font-size:19px;z-index:1;
+  }
+  .lid-lotus.r{left:auto;right:30px}
+  .bow{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:86px;height:38px;z-index:3}
+  .bow-l,.bow-r{
+    position:absolute;top:0;width:42px;height:30px;
+    border:1px solid #8f2b21;border-radius:52% 48% 46% 54%;
+    background:linear-gradient(135deg,#e0654c,#c9402f 60%,#9e3125);
+    box-shadow:inset 0 4px 8px rgba(255,255,255,.3);
+  }
+  .bow-l{left:0;transform:rotate(-16deg)}
+  .bow-r{right:0;transform:rotate(16deg)}
+  .bow-tail{
+    position:absolute;top:24px;width:16px;height:26px;
+    background:linear-gradient(180deg,#c9402f,#9e3125);border-radius:0 0 6px 6px;
+  }
+  .bow-tail.l{left:6px;transform:rotate(16deg);transform-origin:top center}
+  .bow-tail.r{right:6px;transform:rotate(-16deg);transform-origin:top center}
+  .bow-k{
+    position:absolute;left:50%;top:8px;transform:translateX(-50%);
+    width:22px;height:22px;border-radius:9px;
+    background:linear-gradient(135deg,#f2a23f,#c9402f);
+    border:1px solid #8f2b21;box-shadow:inset 0 3px 6px rgba(255,255,255,.35);
+  }
+
+  .voice-status{text-align:center;font-size:14px;color:var(--ink-soft);min-height:22px;margin:2px 0 0}
+  .voice-opt{text-align:center;margin:9px 0 2px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .voice-opt .toggle-wrap{font-size:13px}
+  .toolbar{
+    display:flex;gap:12px;justify-content:center;flex-wrap:wrap;
+    margin:18px 0 10px;
+  }
+  button,.select-wrap select{
+    font-family:inherit;font-size:14px;color:var(--ink);
+    background:#fffdf6;border:1px solid var(--line);
+    border-radius:12px;padding:10px 16px;cursor:pointer;
+    transition:transform .12s ease,background .2s ease,box-shadow .2s ease;
+  }
+  button:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(80,55,20,.12)}
+  button.primary{background:var(--ink);color:#fff8e6;border-color:var(--ink)}
+  button.on{background:var(--green);color:#fff;border-color:var(--green)}
+  .select-wrap select{padding:10px 12px}
+  .toggle-wrap{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);
+    background:#fffdf6;border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;user-select:none}
+  .toggle-wrap input{accent-color:var(--green);width:16px;height:16px;cursor:pointer;margin:0}
+
+  .list-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin:26px 4px 12px;gap:12px;flex-wrap:wrap;
+  }
+  .list-head h2{font-size:17px;margin:0;font-weight:600}
+  .list-head .count{font-size:13px;color:var(--ink-soft)}
+  .group{margin-bottom:18px}
+  .group-title{font-size:14px;font-weight:600;color:var(--ink-soft);margin:0 0 8px 4px}
+  .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+  .chip{
+    background:#fffdf6;border:1px solid var(--line);border-radius:14px;
+    padding:10px 6px;text-align:center;cursor:pointer;
+    transition:transform .12s ease,border-color .2s ease,background .2s ease;
+  }
+  .chip:hover{transform:translateY(-2px);border-color:var(--ink-soft)}
+  .chip.active{background:var(--paper-deep);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .chip .dev{
+    font-family:"TableDev","Nirmala UI",serif;
+    font-size:28px;line-height:1.2;display:block;color:var(--ink)
+  }
+  .chip .lat{font-size:15px;color:var(--ink-soft);display:block;margin-top:4px}
+  footer{text-align:center;margin-top:32px;font-size:12px;color:#9a886b}
+
+  @media (max-width:640px){
+    h1{font-size:22px}
+    .piece{width:78px;height:88px;font-size:34px}
+    .p-lat{font-size:12px}
+    .stage{padding:22px 12px 20px}
+    .arrow{margin:12px 0 2px;font-size:19px}
+    .gift-scene{height:250px}
+    .gift-box{width:210px;height:170px}
+    .gift-shadow{width:200px;bottom:14px}
+    .gift-body{width:172px;height:84px;bottom:26px}
+    .gift-lid{width:194px;height:40px;bottom:100px}
+    .gift-inside{width:162px;height:16px;bottom:108px}
+    .gift-beam{width:165px;height:155px;bottom:112px}
+    .gift-glow{width:220px;height:220px;bottom:98px}
+    .gift-reveal{bottom:132px}
+    .gift-reveal .char{font-size:58px}
+    .gift-reveal .iast{font-size:19px}
+    .confetti{bottom:112px}
+    .gift-hint{font-size:11px}
+    .lotus-mark{font-size:18px;left:18px}
+    .lotus-mark.r{right:18px}
+    .lid-lotus{font-size:16px;left:22px}
+    .lid-lotus.r{right:22px}
+    .chips{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+  }
+</style>
+<script>
+(function(){
+  var sc = new URLSearchParams(location.search).get('sharecode');
+  var q = sc ? '?sharecode=' + encodeURIComponent(sc) : '';
+  var st = document.createElement('style');
+  st.textContent = '@font-face{font-family:"TableDev";src:url("./devanagari.ttf'+q+'") format("truetype"),url("./devanagari.ttf") format("truetype");font-display:swap;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+25CC,U+A830-A8FF;}';
+  document.head.appendChild(st);
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>辅音连写（同步大转盘）</h1>
+    <p class="sub">完整 429 音（33 辅音 × 13 元音）· 与大转盘同源 · 部件飞入礼盒，开盖即得连写字形</p>
+    <div class="legend">
+      <span><i class="dot r"></i>辅音部件</span>
+      <span><i class="dot g"></i>元音部件</span>
+      <span>颜色为拼合部件示意</span>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="parts-row" id="parts"></div>
+    <div class="arrow">▼ 拼合 ▼</div>
+    <div class="gift-scene" id="giftScene">
+      <div class="gift-glow" id="giftGlow"></div>
+      <div class="gift-beam" id="giftBeam"></div>
+      <div class="gift-particles" id="giftParticles"></div>
+
+      <div class="gift-reveal" id="result">
+        <div class="iast" id="resultIast">—</div>
+        <div class="char" id="resultChar">?</div>
+      </div>
+
+      <div class="gift-box" id="giftBox" title="轻点礼盒开启">
+        <div class="gift-shadow"></div>
+        <div class="gift-inside" id="giftInside"></div>
+        <div class="gift-body">
+          <span class="lotus-mark">❋</span><span class="lotus-mark r">❋</span>
+          <div class="ribbon-v"></div>
+        </div>
+        <div class="gift-lid" id="giftLid">
+          <div class="lid-face"></div>
+          <span class="lid-lotus">❋</span><span class="lid-lotus r">❋</span>
+          <div class="lid-ribbon-v"></div>
+          <div class="bow">
+            <span class="bow-tail l"></span><span class="bow-tail r"></span>
+            <span class="bow-l"></span><span class="bow-r"></span>
+            <span class="bow-k"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="gift-hint" id="resultHint">轻点礼盒 · 开启拼合</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button id="prevBtn">← 上一条</button>
+    <button class="primary" id="playBtn">开始拼合</button>
+    <button id="maleBtn">男声</button>
+    <button id="femaleBtn">女声</button>
+    <button id="nextBtn">下一条 →</button>
+    <button id="autoBtn">自动播放</button>
+    <label class="select-wrap">
+      <select id="groupSelect" aria-label="按发音部位筛选">
+        <option value="all">全部发音部位</option>
+      </select>
+    </label>
+  </div>
+  <div class="voice-opt">
+    <label class="toggle-wrap"><input type="checkbox" id="autoVoice" checked><span>拼合完成自动播放读音</span></label>
+  </div>
+  <div class="voice-status" id="voiceStatus">真人读音收集中 · 上传后自动可听</div>
+  <audio id="voicePlayer" preload="none"></audio>
+
+  <div class="list-head">
+    <h2>音节列表</h2>
+    <span class="count" id="countLabel"></span>
+  </div>
+  <div id="chips"></div>
+
+  <footer>拼合动画为辅助理解，最终写法请以教材原页为准。真人读音收集中，上传后自动可听。</footer>
+</div>
+
+<script>
+const RED = "#d94f38", GREEN = "#2f9e5b";
+const PART_LATIN = {
+  "क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ṅ",
+  "च":"c","छ":"ch","ज":"j","झ":"jh","ञ":"ñ",
+  "ट":"ṭ","ठ":"ṭh","ड":"ḍ","ढ":"ḍh","ण":"ṇ",
+  "त":"t","थ":"th","द":"d","ध":"dh","न":"n",
+  "प":"p","फ":"ph","ब":"b","भ":"bh","म":"m",
+  "य":"y","र":"r","ल":"l","व":"v",
+  "श":"ś","ष":"ṣ","स":"s","ह":"h"
+};
+const VOWEL_LATIN = {
+  "अ":"a","आ":"ā","इ":"i","ई":"ī","उ":"u","ऊ":"ū",
+  "ऋ":"ṛ","ॠ":"ṝ","ऌ":"ḷ","ए":"e","ऐ":"ai","ओ":"o","औ":"au"
+};
+/* 发音部位 7 类（独立元音无拼合不进列表；ह 组并入咝音，与合集一致） */
+const GLAT = {'क-ङ 组':'喉音','च-ञ 组':'腭音','ट-ण 组':'舌音','त-न 组':'舌齿音','प-म 组':'唇音','य-व 组':'半元音','श-स 组':'咝音'};
+const GORDER = ['喉音','腭音','舌音','舌齿音','唇音','半元音','咝音'];
+function gLabel(g){
+  if(g === 'ह 组') return '咝音';
+  return GLAT[g] || g;
+}
+function isVowelGlyph(t){ return Object.prototype.hasOwnProperty.call(VOWEL_LATIN, t); }
+function pieceLatin(t){
+  return VOWEL_LATIN[t] || PART_LATIN[t] || t;
+}
+function roleColor(t){ return isVowelGlyph(t) ? GREEN : RED; }
+function roleGradient(list){
+  const cols = list.map(roleColor);
+  if(cols.length <= 1) return cols[0] || RED;
+  const stops = cols.map((c,i)=> c + " " + (i*100/cols.length) + "% " + ((i+1)*100/cols.length) + "%").join(", ");
+  return "linear-gradient(90deg, " + stops + ")";
+}
+
+const ITEMS = [
+  {"n":14,"g":"क-ङ 组","p":["क","अ"],"r":"क","i":"ka","f":"S014"},
+  {"n":15,"g":"क-ङ 组","p":["क","आ"],"r":"का","i":"kā","f":"S015"},
+  {"n":16,"g":"क-ङ 组","p":["क","इ"],"r":"कि","i":"ki","f":"S016"},
+  {"n":17,"g":"क-ङ 组","p":["क","ई"],"r":"की","i":"kī","f":"S017"},
+  {"n":18,"g":"क-ङ 组","p":["क","उ"],"r":"कु","i":"ku","f":"S018"},
+  {"n":19,"g":"क-ङ 组","p":["क","ऊ"],"r":"कू","i":"kū","f":"S019"},
+  {"n":20,"g":"क-ङ 组","p":["क","ऋ"],"r":"कृ","i":"kṛ","f":"S020"},
+  {"n":21,"g":"क-ङ 组","p":["क","ॠ"],"r":"कॄ","i":"kṝ","f":"S021"},
+  {"n":22,"g":"क-ङ 组","p":["क","ऌ"],"r":"कॢ","i":"kḷ","f":"S022"},
+  {"n":23,"g":"क-ङ 组","p":["क","ए"],"r":"के","i":"ke","f":"S023"},
+  {"n":24,"g":"क-ङ 组","p":["क","ऐ"],"r":"कै","i":"kai","f":"S024"},
+  {"n":25,"g":"क-ङ 组","p":["क","ओ"],"r":"को","i":"ko","f":"S025"},
+  {"n":26,"g":"क-ङ 组","p":["क","औ"],"r":"कौ","i":"kau","f":"S026"},
+  {"n":27,"g":"क-ङ 组","p":["ख","अ"],"r":"ख","i":"kha","f":"S027"},
+  {"n":28,"g":"क-ङ 组","p":["ख","आ"],"r":"खा","i":"khā","f":"S028"},
+  {"n":29,"g":"क-ङ 组","p":["ख","इ"],"r":"खि","i":"khi","f":"S029"},
+  {"n":30,"g":"क-ङ 组","p":["ख","ई"],"r":"खी","i":"khī","f":"S030"},
+  {"n":31,"g":"क-ङ 组","p":["ख","उ"],"r":"खु","i":"khu","f":"S031"},
+  {"n":32,"g":"क-ङ 组","p":["ख","ऊ"],"r":"खू","i":"khū","f":"S032"},
+  {"n":33,"g":"क-ङ 组","p":["ख","ऋ"],"r":"खृ","i":"khṛ","f":"S033"},
+  {"n":34,"g":"क-ङ 组","p":["ख","ॠ"],"r":"खॄ","i":"khṝ","f":"S034"},
+  {"n":35,"g":"क-ङ 组","p":["ख","ऌ"],"r":"खॢ","i":"khḷ","f":"S035"},
+  {"n":36,"g":"क-ङ 组","p":["ख","ए"],"r":"खे","i":"khe","f":"S036"},
+  {"n":37,"g":"क-ङ 组","p":["ख","ऐ"],"r":"खै","i":"khai","f":"S037"},
+  {"n":38,"g":"क-ङ 组","p":["ख","ओ"],"r":"खो","i":"kho","f":"S038"},
+  {"n":39,"g":"क-ङ 组","p":["ख","औ"],"r":"खौ","i":"khau","f":"S039"},
+  {"n":40,"g":"क-ङ 组","p":["ग","अ"],"r":"ग","i":"ga","f":"S040"},
+  {"n":41,"g":"क-ङ 组","p":["ग","आ"],"r":"गा","i":"gā","f":"S041"},
+  {"n":42,"g":"क-ङ 组","p":["ग","इ"],"r":"गि","i":"gi","f":"S042"},
+  {"n":43,"g":"क-ङ 组","p":["ग","ई"],"r":"गी","i":"gī","f":"S043"},
+  {"n":44,"g":"क-ङ 组","p":["ग","उ"],"r":"गु","i":"gu","f":"S044"},
+  {"n":45,"g":"क-ङ 组","p":["ग","ऊ"],"r":"गू","i":"gū","f":"S045"},
+  {"n":46,"g":"क-ङ 组","p":["ग","ऋ"],"r":"गृ","i":"gṛ","f":"S046"},
+  {"n":47,"g":"क-ङ 组","p":["ग","ॠ"],"r":"गॄ","i":"gṝ","f":"S047"},
+  {"n":48,"g":"क-ङ 组","p":["ग","ऌ"],"r":"गॢ","i":"gḷ","f":"S048"},
+  {"n":49,"g":"क-ङ 组","p":["ग","ए"],"r":"गे","i":"ge","f":"S049"},
+  {"n":50,"g":"क-ङ 组","p":["ग","ऐ"],"r":"गै","i":"gai","f":"S050"},
+  {"n":51,"g":"क-ङ 组","p":["ग","ओ"],"r":"गो","i":"go","f":"S051"},
+  {"n":52,"g":"क-ङ 组","p":["ग","औ"],"r":"गौ","i":"gau","f":"S052"},
+  {"n":53,"g":"क-ङ 组","p":["घ","अ"],"r":"घ","i":"gha","f":"S053"},
+  {"n":54,"g":"क-ङ 组","p":["घ","आ"],"r":"घा","i":"ghā","f":"S054"},
+  {"n":55,"g":"क-ङ 组","p":["घ","इ"],"r":"घि","i":"ghi","f":"S055"},
+  {"n":56,"g":"क-ङ 组","p":["घ","ई"],"r":"घी","i":"ghī","f":"S056"},
+  {"n":57,"g":"क-ङ 组","p":["घ","उ"],"r":"घु","i":"ghu","f":"S057"},
+  {"n":58,"g":"क-ङ 组","p":["घ","ऊ"],"r":"घू","i":"ghū","f":"S058"},
+  {"n":59,"g":"क-ङ 组","p":["घ","ऋ"],"r":"घृ","i":"ghṛ","f":"S059"},
+  {"n":60,"g":"क-ङ 组","p":["घ","ॠ"],"r":"घॄ","i":"ghṝ","f":"S060"},
+  {"n":61,"g":"क-ङ 组","p":["घ","ऌ"],"r":"घॢ","i":"ghḷ","f":"S061"},
+  {"n":62,"g":"क-ङ 组","p":["घ","ए"],"r":"घे","i":"ghe","f":"S062"},
+  {"n":63,"g":"क-ङ 组","p":["घ","ऐ"],"r":"घै","i":"ghai","f":"S063"},
+  {"n":64,"g":"क-ङ 组","p":["घ","ओ"],"r":"घो","i":"gho","f":"S064"},
+  {"n":65,"g":"क-ङ 组","p":["घ","औ"],"r":"घौ","i":"ghau","f":"S065"},
+  {"n":66,"g":"क-ङ 组","p":["ङ","अ"],"r":"ङ","i":"ṅa","f":"S066"},
+  {"n":67,"g":"क-ङ 组","p":["ङ","आ"],"r":"ङा","i":"ṅā","f":"S067"},
+  {"n":68,"g":"क-ङ 组","p":["ङ","इ"],"r":"ङि","i":"ṅi","f":"S068"},
+  {"n":69,"g":"क-ङ 组","p":["ङ","ई"],"r":"ङी","i":"ṅī","f":"S069"},
+  {"n":70,"g":"क-ङ 组","p":["ङ","उ"],"r":"ङु","i":"ṅu","f":"S070"},
+  {"n":71,"g":"क-ङ 组","p":["ङ","ऊ"],"r":"ङू","i":"ṅū","f":"S071"},
+  {"n":72,"g":"क-ङ 组","p":["ङ","ऋ"],"r":"ङृ","i":"ṅṛ","f":"S072"},
+  {"n":73,"g":"क-ङ 组","p":["ङ","ॠ"],"r":"ङॄ","i":"ṅṝ","f":"S073"},
+  {"n":74,"g":"क-ङ 组","p":["ङ","ऌ"],"r":"ङॢ","i":"ṅḷ","f":"S074"},
+  {"n":75,"g":"क-ङ 组","p":["ङ","ए"],"r":"ङे","i":"ṅe","f":"S075"},
+  {"n":76,"g":"क-ङ 组","p":["ङ","ऐ"],"r":"ङै","i":"ṅai","f":"S076"},
+  {"n":77,"g":"क-ङ 组","p":["ङ","ओ"],"r":"ङो","i":"ṅo","f":"S077"},
+  {"n":78,"g":"क-ङ 组","p":["ङ","औ"],"r":"ङौ","i":"ṅau","f":"S078"},
+  {"n":79,"g":"च-ञ 组","p":["च","अ"],"r":"च","i":"ca","f":"S079"},
+  {"n":80,"g":"च-ञ 组","p":["च","आ"],"r":"चा","i":"cā","f":"S080"},
+  {"n":81,"g":"च-ञ 组","p":["च","इ"],"r":"चि","i":"ci","f":"S081"},
+  {"n":82,"g":"च-ञ 组","p":["च","ई"],"r":"ची","i":"cī","f":"S082"},
+  {"n":83,"g":"च-ञ 组","p":["च","उ"],"r":"चु","i":"cu","f":"S083"},
+  {"n":84,"g":"च-ञ 组","p":["च","ऊ"],"r":"चू","i":"cū","f":"S084"},
+  {"n":85,"g":"च-ञ 组","p":["च","ऋ"],"r":"चृ","i":"cṛ","f":"S085"},
+  {"n":86,"g":"च-ञ 组","p":["च","ॠ"],"r":"चॄ","i":"cṝ","f":"S086"},
+  {"n":87,"g":"च-ञ 组","p":["च","ऌ"],"r":"चॢ","i":"cḷ","f":"S087"},
+  {"n":88,"g":"च-ञ 组","p":["च","ए"],"r":"चे","i":"ce","f":"S088"},
+  {"n":89,"g":"च-ञ 组","p":["च","ऐ"],"r":"चै","i":"cai","f":"S089"},
+  {"n":90,"g":"च-ञ 组","p":["च","ओ"],"r":"चो","i":"co","f":"S090"},
+  {"n":91,"g":"च-ञ 组","p":["च","औ"],"r":"चौ","i":"cau","f":"S091"},
+  {"n":92,"g":"च-ञ 组","p":["छ","अ"],"r":"छ","i":"cha","f":"S092"},
+  {"n":93,"g":"च-ञ 组","p":["छ","आ"],"r":"छा","i":"chā","f":"S093"},
+  {"n":94,"g":"च-ञ 组","p":["छ","इ"],"r":"छि","i":"chi","f":"S094"},
+  {"n":95,"g":"च-ञ 组","p":["छ","ई"],"r":"छी","i":"chī","f":"S095"},
+  {"n":96,"g":"च-ञ 组","p":["छ","उ"],"r":"छु","i":"chu","f":"S096"},
+  {"n":97,"g":"च-ञ 组","p":["छ","ऊ"],"r":"छू","i":"chū","f":"S097"},
+  {"n":98,"g":"च-ञ 组","p":["छ","ऋ"],"r":"छृ","i":"chṛ","f":"S098"},
+  {"n":99,"g":"च-ञ 组","p":["छ","ॠ"],"r":"छॄ","i":"chṝ","f":"S099"},
+  {"n":100,"g":"च-ञ 组","p":["छ","ऌ"],"r":"छॢ","i":"chḷ","f":"S100"},
+  {"n":101,"g":"च-ञ 组","p":["छ","ए"],"r":"छे","i":"che","f":"S101"},
+  {"n":102,"g":"च-ञ 组","p":["छ","ऐ"],"r":"छै","i":"chai","f":"S102"},
+  {"n":103,"g":"च-ञ 组","p":["छ","ओ"],"r":"छो","i":"cho","f":"S103"},
+  {"n":104,"g":"च-ञ 组","p":["छ","औ"],"r":"छौ","i":"chau","f":"S104"},
+  {"n":105,"g":"च-ञ 组","p":["ज","अ"],"r":"ज","i":"ja","f":"S105"},
+  {"n":106,"g":"च-ञ 组","p":["ज","आ"],"r":"जा","i":"jā","f":"S106"},
+  {"n":107,"g":"च-ञ 组","p":["ज","इ"],"r":"जि","i":"ji","f":"S107"},
+  {"n":108,"g":"च-ञ 组","p":["ज","ई"],"r":"जी","i":"jī","f":"S108"},
+  {"n":109,"g":"च-ञ 组","p":["ज","उ"],"r":"जु","i":"ju","f":"S109"},
+  {"n":110,"g":"च-ञ 组","p":["ज","ऊ"],"r":"जू","i":"jū","f":"S110"},
+  {"n":111,"g":"च-ञ 组","p":["ज","ऋ"],"r":"जृ","i":"jṛ","f":"S111"},
+  {"n":112,"g":"च-ञ 组","p":["ज","ॠ"],"r":"जॄ","i":"jṝ","f":"S112"},
+  {"n":113,"g":"च-ञ 组","p":["ज","ऌ"],"r":"जॢ","i":"jḷ","f":"S113"},
+  {"n":114,"g":"च-ञ 组","p":["ज","ए"],"r":"जे","i":"je","f":"S114"},
+  {"n":115,"g":"च-ञ 组","p":["ज","ऐ"],"r":"जै","i":"jai","f":"S115"},
+  {"n":116,"g":"च-ञ 组","p":["ज","ओ"],"r":"जो","i":"jo","f":"S116"},
+  {"n":117,"g":"च-ञ 组","p":["ज","औ"],"r":"जौ","i":"jau","f":"S117"},
+  {"n":118,"g":"च-ञ 组","p":["झ","अ"],"r":"झ","i":"jha","f":"S118"},
+  {"n":119,"g":"च-ञ 组","p":["झ","आ"],"r":"झा","i":"jhā","f":"S119"},
+  {"n":120,"g":"च-ञ 组","p":["झ","इ"],"r":"झि","i":"jhi","f":"S120"},
+  {"n":121,"g":"च-ञ 组","p":["झ","ई"],"r":"झी","i":"jhī","f":"S121"},
+  {"n":122,"g":"च-ञ 组","p":["झ","उ"],"r":"झु","i":"jhu","f":"S122"},
+  {"n":123,"g":"च-ञ 组","p":["झ","ऊ"],"r":"झू","i":"jhū","f":"S123"},
+  {"n":124,"g":"च-ञ 组","p":["झ","ऋ"],"r":"झृ","i":"jhṛ","f":"S124"},
+  {"n":125,"g":"च-ञ 组","p":["झ","ॠ"],"r":"झॄ","i":"jhṝ","f":"S125"},
+  {"n":126,"g":"च-ञ 组","p":["झ","ऌ"],"r":"झॢ","i":"jhḷ","f":"S126"},
+  {"n":127,"g":"च-ञ 组","p":["झ","ए"],"r":"झे","i":"jhe","f":"S127"},
+  {"n":128,"g":"च-ञ 组","p":["झ","ऐ"],"r":"झै","i":"jhai","f":"S128"},
+  {"n":129,"g":"च-ञ 组","p":["झ","ओ"],"r":"झो","i":"jho","f":"S129"},
+  {"n":130,"g":"च-ञ 组","p":["झ","औ"],"r":"झौ","i":"jhau","f":"S130"},
+  {"n":131,"g":"च-ञ 组","p":["ञ","अ"],"r":"ञ","i":"ña","f":"S131"},
+  {"n":132,"g":"च-ञ 组","p":["ञ","आ"],"r":"ञा","i":"ñā","f":"S132"},
+  {"n":133,"g":"च-ञ 组","p":["ञ","इ"],"r":"ञि","i":"ñi","f":"S133"},
+  {"n":134,"g":"च-ञ 组","p":["ञ","ई"],"r":"ञी","i":"ñī","f":"S134"},
+  {"n":135,"g":"च-ञ 组","p":["ञ","उ"],"r":"ञु","i":"ñu","f":"S135"},
+  {"n":136,"g":"च-ञ 组","p":["ञ","ऊ"],"r":"ञू","i":"ñū","f":"S136"},
+  {"n":137,"g":"च-ञ 组","p":["ञ","ऋ"],"r":"ञृ","i":"ñṛ","f":"S137"},
+  {"n":138,"g":"च-ञ 组","p":["ञ","ॠ"],"r":"ञॄ","i":"ñṝ","f":"S138"},
+  {"n":139,"g":"च-ञ 组","p":["ञ","ऌ"],"r":"ञॢ","i":"ñḷ","f":"S139"},
+  {"n":140,"g":"च-ञ 组","p":["ञ","ए"],"r":"ञे","i":"ñe","f":"S140"},
+  {"n":141,"g":"च-ञ 组","p":["ञ","ऐ"],"r":"ञै","i":"ñai","f":"S141"},
+  {"n":142,"g":"च-ञ 组","p":["ञ","ओ"],"r":"ञो","i":"ño","f":"S142"},
+  {"n":143,"g":"च-ञ 组","p":["ञ","औ"],"r":"ञौ","i":"ñau","f":"S143"},
+  {"n":144,"g":"ट-ण 组","p":["ट","अ"],"r":"ट","i":"ṭa","f":"S144"},
+  {"n":145,"g":"ट-ण 组","p":["ट","आ"],"r":"टा","i":"ṭā","f":"S145"},
+  {"n":146,"g":"ट-ण 组","p":["ट","इ"],"r":"टि","i":"ṭi","f":"S146"},
+  {"n":147,"g":"ट-ण 组","p":["ट","ई"],"r":"टी","i":"ṭī","f":"S147"},
+  {"n":148,"g":"ट-ण 组","p":["ट","उ"],"r":"टु","i":"ṭu","f":"S148"},
+  {"n":149,"g":"ट-ण 组","p":["ट","ऊ"],"r":"टू","i":"ṭū","f":"S149"},
+  {"n":150,"g":"ट-ण 组","p":["ट","ऋ"],"r":"टृ","i":"ṭṛ","f":"S150"},
+  {"n":151,"g":"ट-ण 组","p":["ट","ॠ"],"r":"टॄ","i":"ṭṝ","f":"S151"},
+  {"n":152,"g":"ट-ण 组","p":["ट","ऌ"],"r":"टॢ","i":"ṭḷ","f":"S152"},
+  {"n":153,"g":"ट-ण 组","p":["ट","ए"],"r":"टे","i":"ṭe","f":"S153"},
+  {"n":154,"g":"ट-ण 组","p":["ट","ऐ"],"r":"टै","i":"ṭai","f":"S154"},
+  {"n":155,"g":"ट-ण 组","p":["ट","ओ"],"r":"टो","i":"ṭo","f":"S155"},
+  {"n":156,"g":"ट-ण 组","p":["ट","औ"],"r":"टौ","i":"ṭau","f":"S156"},
+  {"n":157,"g":"ट-ण 组","p":["ठ","अ"],"r":"ठ","i":"ṭha","f":"S157"},
+  {"n":158,"g":"ट-ण 组","p":["ठ","आ"],"r":"ठा","i":"ṭhā","f":"S158"},
+  {"n":159,"g":"ट-ण 组","p":["ठ","इ"],"r":"ठि","i":"ṭhi","f":"S159"},
+  {"n":160,"g":"ट-ण 组","p":["ठ","ई"],"r":"ठी","i":"ṭhī","f":"S160"},
+  {"n":161,"g":"ट-ण 组","p":["ठ","उ"],"r":"ठु","i":"ṭhu","f":"S161"},
+  {"n":162,"g":"ट-ण 组","p":["ठ","ऊ"],"r":"ठू","i":"ṭhū","f":"S162"},
+  {"n":163,"g":"ट-ण 组","p":["ठ","ऋ"],"r":"ठृ","i":"ṭhṛ","f":"S163"},
+  {"n":164,"g":"ट-ण 组","p":["ठ","ॠ"],"r":"ठॄ","i":"ṭhṝ","f":"S164"},
+  {"n":165,"g":"ट-ण 组","p":["ठ","ऌ"],"r":"ठॢ","i":"ṭhḷ","f":"S165"},
+  {"n":166,"g":"ट-ण 组","p":["ठ","ए"],"r":"ठे","i":"ṭhe","f":"S166"},
+  {"n":167,"g":"ट-ण 组","p":["ठ","ऐ"],"r":"ठै","i":"ṭhai","f":"S167"},
+  {"n":168,"g":"ट-ण 组","p":["ठ","ओ"],"r":"ठो","i":"ṭho","f":"S168"},
+  {"n":169,"g":"ट-ण 组","p":["ठ","औ"],"r":"ठौ","i":"ṭhau","f":"S169"},
+  {"n":170,"g":"ट-ण 组","p":["ड","अ"],"r":"ड","i":"ḍa","f":"S170"},
+  {"n":171,"g":"ट-ण 组","p":["ड","आ"],"r":"डा","i":"ḍā","f":"S171"},
+  {"n":172,"g":"ट-ण 组","p":["ड","इ"],"r":"डि","i":"ḍi","f":"S172"},
+  {"n":173,"g":"ट-ण 组","p":["ड","ई"],"r":"डी","i":"ḍī","f":"S173"},
+  {"n":174,"g":"ट-ण 组","p":["ड","उ"],"r":"डु","i":"ḍu","f":"S174"},
+  {"n":175,"g":"ट-ण 组","p":["ड","ऊ"],"r":"डू","i":"ḍū","f":"S175"},
+  {"n":176,"g":"ट-ण 组","p":["ड","ऋ"],"r":"डृ","i":"ḍṛ","f":"S176"},
+  {"n":177,"g":"ट-ण 组","p":["ड","ॠ"],"r":"डॄ","i":"ḍṝ","f":"S177"},
+  {"n":178,"g":"ट-ण 组","p":["ड","ऌ"],"r":"डॢ","i":"ḍḷ","f":"S178"},
+  {"n":179,"g":"ट-ण 组","p":["ड","ए"],"r":"डे","i":"ḍe","f":"S179"},
+  {"n":180,"g":"ट-ण 组","p":["ड","ऐ"],"r":"डै","i":"ḍai","f":"S180"},
+  {"n":181,"g":"ट-ण 组","p":["ड","ओ"],"r":"डो","i":"ḍo","f":"S181"},
+  {"n":182,"g":"ट-ण 组","p":["ड","औ"],"r":"डौ","i":"ḍau","f":"S182"},
+  {"n":183,"g":"ट-ण 组","p":["ढ","अ"],"r":"ढ","i":"ḍha","f":"S183"},
+  {"n":184,"g":"ट-ण 组","p":["ढ","आ"],"r":"ढा","i":"ḍhā","f":"S184"},
+  {"n":185,"g":"ट-ण 组","p":["ढ","इ"],"r":"ढि","i":"ḍhi","f":"S185"},
+  {"n":186,"g":"ट-ण 组","p":["ढ","ई"],"r":"ढी","i":"ḍhī","f":"S186"},
+  {"n":187,"g":"ट-ण 组","p":["ढ","उ"],"r":"ढु","i":"ḍhu","f":"S187"},
+  {"n":188,"g":"ट-ण 组","p":["ढ","ऊ"],"r":"ढू","i":"ḍhū","f":"S188"},
+  {"n":189,"g":"ट-ण 组","p":["ढ","ऋ"],"r":"ढृ","i":"ḍhṛ","f":"S189"},
+  {"n":190,"g":"ट-ण 组","p":["ढ","ॠ"],"r":"ढॄ","i":"ḍhṝ","f":"S190"},
+  {"n":191,"g":"ट-ण 组","p":["ढ","ऌ"],"r":"ढॢ","i":"ḍhḷ","f":"S191"},
+  {"n":192,"g":"ट-ण 组","p":["ढ","ए"],"r":"ढे","i":"ḍhe","f":"S192"},
+  {"n":193,"g":"ट-ण 组","p":["ढ","ऐ"],"r":"ढै","i":"ḍhai","f":"S193"},
+  {"n":194,"g":"ट-ण 组","p":["ढ","ओ"],"r":"ढो","i":"ḍho","f":"S194"},
+  {"n":195,"g":"ट-ण 组","p":["ढ","औ"],"r":"ढौ","i":"ḍhau","f":"S195"},
+  {"n":196,"g":"ट-ण 组","p":["ण","अ"],"r":"ण","i":"ṇa","f":"S196"},
+  {"n":197,"g":"ट-ण 组","p":["ण","आ"],"r":"णा","i":"ṇā","f":"S197"},
+  {"n":198,"g":"ट-ण 组","p":["ण","इ"],"r":"णि","i":"ṇi","f":"S198"},
+  {"n":199,"g":"ट-ण 组","p":["ण","ई"],"r":"णी","i":"ṇī","f":"S199"},
+  {"n":200,"g":"ट-ण 组","p":["ण","उ"],"r":"णु","i":"ṇu","f":"S200"},
+  {"n":201,"g":"ट-ण 组","p":["ण","ऊ"],"r":"णू","i":"ṇū","f":"S201"},
+  {"n":202,"g":"ट-ण 组","p":["ण","ऋ"],"r":"णृ","i":"ṇṛ","f":"S202"},
+  {"n":203,"g":"ट-ण 组","p":["ण","ॠ"],"r":"णॄ","i":"ṇṝ","f":"S203"},
+  {"n":204,"g":"ट-ण 组","p":["ण","ऌ"],"r":"णॢ","i":"ṇḷ","f":"S204"},
+  {"n":205,"g":"ट-ण 组","p":["ण","ए"],"r":"णे","i":"ṇe","f":"S205"},
+  {"n":206,"g":"ट-ण 组","p":["ण","ऐ"],"r":"णै","i":"ṇai","f":"S206"},
+  {"n":207,"g":"ट-ण 组","p":["ण","ओ"],"r":"णो","i":"ṇo","f":"S207"},
+  {"n":208,"g":"ट-ण 组","p":["ण","औ"],"r":"णौ","i":"ṇau","f":"S208"},
+  {"n":209,"g":"त-न 组","p":["त","अ"],"r":"त","i":"ta","f":"S209"},
+  {"n":210,"g":"त-न 组","p":["त","आ"],"r":"ता","i":"tā","f":"S210"},
+  {"n":211,"g":"त-न 组","p":["त","इ"],"r":"ति","i":"ti","f":"S211"},
+  {"n":212,"g":"त-न 组","p":["त","ई"],"r":"ती","i":"tī","f":"S212"},
+  {"n":213,"g":"त-न 组","p":["त","उ"],"r":"तु","i":"tu","f":"S213"},
+  {"n":214,"g":"त-न 组","p":["त","ऊ"],"r":"तू","i":"tū","f":"S214"},
+  {"n":215,"g":"त-न 组","p":["त","ऋ"],"r":"तृ","i":"tṛ","f":"S215"},
+  {"n":216,"g":"त-न 组","p":["त","ॠ"],"r":"तॄ","i":"tṝ","f":"S216"},
+  {"n":217,"g":"त-न 组","p":["त","ऌ"],"r":"तॢ","i":"tḷ","f":"S217"},
+  {"n":218,"g":"त-न 组","p":["त","ए"],"r":"ते","i":"te","f":"S218"},
+  {"n":219,"g":"त-न 组","p":["त","ऐ"],"r":"तै","i":"tai","f":"S219"},
+  {"n":220,"g":"त-न 组","p":["त","ओ"],"r":"तो","i":"to","f":"S220"},
+  {"n":221,"g":"त-न 组","p":["त","औ"],"r":"तौ","i":"tau","f":"S221"},
+  {"n":222,"g":"त-न 组","p":["थ","अ"],"r":"थ","i":"tha","f":"S222"},
+  {"n":223,"g":"त-न 组","p":["थ","आ"],"r":"था","i":"thā","f":"S223"},
+  {"n":224,"g":"त-न 组","p":["थ","इ"],"r":"थि","i":"thi","f":"S224"},
+  {"n":225,"g":"त-न 组","p":["थ","ई"],"r":"थी","i":"thī","f":"S225"},
+  {"n":226,"g":"त-न 组","p":["थ","उ"],"r":"थु","i":"thu","f":"S226"},
+  {"n":227,"g":"त-न 组","p":["थ","ऊ"],"r":"थू","i":"thū","f":"S227"},
+  {"n":228,"g":"त-न 组","p":["थ","ऋ"],"r":"थृ","i":"thṛ","f":"S228"},
+  {"n":229,"g":"त-न 组","p":["थ","ॠ"],"r":"थॄ","i":"thṝ","f":"S229"},
+  {"n":230,"g":"त-न 组","p":["थ","ऌ"],"r":"थॢ","i":"thḷ","f":"S230"},
+  {"n":231,"g":"त-न 组","p":["थ","ए"],"r":"थे","i":"the","f":"S231"},
+  {"n":232,"g":"त-न 组","p":["थ","ऐ"],"r":"थै","i":"thai","f":"S232"},
+  {"n":233,"g":"त-न 组","p":["थ","ओ"],"r":"थो","i":"tho","f":"S233"},
+  {"n":234,"g":"त-न 组","p":["थ","औ"],"r":"थौ","i":"thau","f":"S234"},
+  {"n":235,"g":"त-न 组","p":["द","अ"],"r":"द","i":"da","f":"S235"},
+  {"n":236,"g":"त-न 组","p":["द","आ"],"r":"दा","i":"dā","f":"S236"},
+  {"n":237,"g":"त-न 组","p":["द","इ"],"r":"दि","i":"di","f":"S237"},
+  {"n":238,"g":"त-न 组","p":["द","ई"],"r":"दी","i":"dī","f":"S238"},
+  {"n":239,"g":"त-न 组","p":["द","उ"],"r":"दु","i":"du","f":"S239"},
+  {"n":240,"g":"त-न 组","p":["द","ऊ"],"r":"दू","i":"dū","f":"S240"},
+  {"n":241,"g":"त-न 组","p":["द","ऋ"],"r":"दृ","i":"dṛ","f":"S241"},
+  {"n":242,"g":"त-न 组","p":["द","ॠ"],"r":"दॄ","i":"dṝ","f":"S242"},
+  {"n":243,"g":"त-न 组","p":["द","ऌ"],"r":"दॢ","i":"dḷ","f":"S243"},
+  {"n":244,"g":"त-न 组","p":["द","ए"],"r":"दे","i":"de","f":"S244"},
+  {"n":245,"g":"त-न 组","p":["द","ऐ"],"r":"दै","i":"dai","f":"S245"},
+  {"n":246,"g":"त-न 组","p":["द","ओ"],"r":"दो","i":"do","f":"S246"},
+  {"n":247,"g":"त-न 组","p":["द","औ"],"r":"दौ","i":"dau","f":"S247"},
+  {"n":248,"g":"त-न 组","p":["ध","अ"],"r":"ध","i":"dha","f":"S248"},
+  {"n":249,"g":"त-न 组","p":["ध","आ"],"r":"धा","i":"dhā","f":"S249"},
+  {"n":250,"g":"त-न 组","p":["ध","इ"],"r":"धि","i":"dhi","f":"S250"},
+  {"n":251,"g":"त-न 组","p":["ध","ई"],"r":"धी","i":"dhī","f":"S251"},
+  {"n":252,"g":"त-न 组","p":["ध","उ"],"r":"धु","i":"dhu","f":"S252"},
+  {"n":253,"g":"त-न 组","p":["ध","ऊ"],"r":"धू","i":"dhū","f":"S253"},
+  {"n":254,"g":"त-न 组","p":["ध","ऋ"],"r":"धृ","i":"dhṛ","f":"S254"},
+  {"n":255,"g":"त-न 组","p":["ध","ॠ"],"r":"धॄ","i":"dhṝ","f":"S255"},
+  {"n":256,"g":"त-न 组","p":["ध","ऌ"],"r":"धॢ","i":"dhḷ","f":"S256"},
+  {"n":257,"g":"त-न 组","p":["ध","ए"],"r":"धे","i":"dhe","f":"S257"},
+  {"n":258,"g":"त-न 组","p":["ध","ऐ"],"r":"धै","i":"dhai","f":"S258"},
+  {"n":259,"g":"त-न 组","p":["ध","ओ"],"r":"धो","i":"dho","f":"S259"},
+  {"n":260,"g":"त-न 组","p":["ध","औ"],"r":"धौ","i":"dhau","f":"S260"},
+  {"n":261,"g":"त-न 组","p":["न","अ"],"r":"न","i":"na","f":"S261"},
+  {"n":262,"g":"त-न 组","p":["न","आ"],"r":"ना","i":"nā","f":"S262"},
+  {"n":263,"g":"त-न 组","p":["न","इ"],"r":"नि","i":"ni","f":"S263"},
+  {"n":264,"g":"त-न 组","p":["न","ई"],"r":"नी","i":"nī","f":"S264"},
+  {"n":265,"g":"त-न 组","p":["न","उ"],"r":"नु","i":"nu","f":"S265"},
+  {"n":266,"g":"त-न 组","p":["न","ऊ"],"r":"नू","i":"nū","f":"S266"},
+  {"n":267,"g":"त-न 组","p":["न","ऋ"],"r":"नृ","i":"nṛ","f":"S267"},
+  {"n":268,"g":"त-न 组","p":["न","ॠ"],"r":"नॄ","i":"nṝ","f":"S268"},
+  {"n":269,"g":"त-न 组","p":["न","ऌ"],"r":"नॢ","i":"nḷ","f":"S269"},
+  {"n":270,"g":"त-न 组","p":["न","ए"],"r":"ने","i":"ne","f":"S270"},
+  {"n":271,"g":"त-न 组","p":["न","ऐ"],"r":"नै","i":"nai","f":"S271"},
+  {"n":272,"g":"त-न 组","p":["न","ओ"],"r":"नो","i":"no","f":"S272"},
+  {"n":273,"g":"त-न 组","p":["न","औ"],"r":"नौ","i":"nau","f":"S273"},
+  {"n":274,"g":"प-म 组","p":["प","अ"],"r":"प","i":"pa","f":"S274"},
+  {"n":275,"g":"प-म 组","p":["प","आ"],"r":"पा","i":"pā","f":"S275"},
+  {"n":276,"g":"प-म 组","p":["प","इ"],"r":"पि","i":"pi","f":"S276"},
+  {"n":277,"g":"प-म 组","p":["प","ई"],"r":"पी","i":"pī","f":"S277"},
+  {"n":278,"g":"प-म 组","p":["प","उ"],"r":"पु","i":"pu","f":"S278"},
+  {"n":279,"g":"प-म 组","p":["प","ऊ"],"r":"पू","i":"pū","f":"S279"},
+  {"n":280,"g":"प-म 组","p":["प","ऋ"],"r":"पृ","i":"pṛ","f":"S280"},
+  {"n":281,"g":"प-म 组","p":["प","ॠ"],"r":"पॄ","i":"pṝ","f":"S281"},
+  {"n":282,"g":"प-म 组","p":["प","ऌ"],"r":"पॢ","i":"pḷ","f":"S282"},
+  {"n":283,"g":"प-म 组","p":["प","ए"],"r":"पे","i":"pe","f":"S283"},
+  {"n":284,"g":"प-म 组","p":["प","ऐ"],"r":"पै","i":"pai","f":"S284"},
+  {"n":285,"g":"प-म 组","p":["प","ओ"],"r":"पो","i":"po","f":"S285"},
+  {"n":286,"g":"प-म 组","p":["प","औ"],"r":"पौ","i":"pau","f":"S286"},
+  {"n":287,"g":"प-म 组","p":["फ","अ"],"r":"फ","i":"pha","f":"S287"},
+  {"n":288,"g":"प-म 组","p":["फ","आ"],"r":"फा","i":"phā","f":"S288"},
+  {"n":289,"g":"प-म 组","p":["फ","इ"],"r":"फि","i":"phi","f":"S289"},
+  {"n":290,"g":"प-म 组","p":["फ","ई"],"r":"फी","i":"phī","f":"S290"},
+  {"n":291,"g":"प-म 组","p":["फ","उ"],"r":"फु","i":"phu","f":"S291"},
+  {"n":292,"g":"प-म 组","p":["फ","ऊ"],"r":"फू","i":"phū","f":"S292"},
+  {"n":293,"g":"प-म 组","p":["फ","ऋ"],"r":"फृ","i":"phṛ","f":"S293"},
+  {"n":294,"g":"प-म 组","p":["फ","ॠ"],"r":"फॄ","i":"phṝ","f":"S294"},
+  {"n":295,"g":"प-म 组","p":["फ","ऌ"],"r":"फॢ","i":"phḷ","f":"S295"},
+  {"n":296,"g":"प-म 组","p":["फ","ए"],"r":"फे","i":"phe","f":"S296"},
+  {"n":297,"g":"प-म 组","p":["फ","ऐ"],"r":"फै","i":"phai","f":"S297"},
+  {"n":298,"g":"प-म 组","p":["फ","ओ"],"r":"फो","i":"pho","f":"S298"},
+  {"n":299,"g":"प-म 组","p":["फ","औ"],"r":"फौ","i":"phau","f":"S299"},
+  {"n":300,"g":"प-म 组","p":["ब","अ"],"r":"ब","i":"ba","f":"S300"},
+  {"n":301,"g":"प-म 组","p":["ब","आ"],"r":"बा","i":"bā","f":"S301"},
+  {"n":302,"g":"प-म 组","p":["ब","इ"],"r":"बि","i":"bi","f":"S302"},
+  {"n":303,"g":"प-म 组","p":["ब","ई"],"r":"बी","i":"bī","f":"S303"},
+  {"n":304,"g":"प-म 组","p":["ब","उ"],"r":"बु","i":"bu","f":"S304"},
+  {"n":305,"g":"प-म 组","p":["ब","ऊ"],"r":"बू","i":"bū","f":"S305"},
+  {"n":306,"g":"प-म 组","p":["ब","ऋ"],"r":"बृ","i":"bṛ","f":"S306"},
+  {"n":307,"g":"प-म 组","p":["ब","ॠ"],"r":"बॄ","i":"bṝ","f":"S307"},
+  {"n":308,"g":"प-म 组","p":["ब","ऌ"],"r":"बॢ","i":"bḷ","f":"S308"},
+  {"n":309,"g":"प-म 组","p":["ब","ए"],"r":"बे","i":"be","f":"S309"},
+  {"n":310,"g":"प-म 组","p":["ब","ऐ"],"r":"बै","i":"bai","f":"S310"},
+  {"n":311,"g":"प-म 组","p":["ब","ओ"],"r":"बो","i":"bo","f":"S311"},
+  {"n":312,"g":"प-म 组","p":["ब","औ"],"r":"बौ","i":"bau","f":"S312"},
+  {"n":313,"g":"प-म 组","p":["भ","अ"],"r":"भ","i":"bha","f":"S313"},
+  {"n":314,"g":"प-म 组","p":["भ","आ"],"r":"भा","i":"bhā","f":"S314"},
+  {"n":315,"g":"प-म 组","p":["भ","इ"],"r":"भि","i":"bhi","f":"S315"},
+  {"n":316,"g":"प-म 组","p":["भ","ई"],"r":"भी","i":"bhī","f":"S316"},
+  {"n":317,"g":"प-म 组","p":["भ","उ"],"r":"भु","i":"bhu","f":"S317"},
+  {"n":318,"g":"प-म 组","p":["भ","ऊ"],"r":"भू","i":"bhū","f":"S318"},
+  {"n":319,"g":"प-म 组","p":["भ","ऋ"],"r":"भृ","i":"bhṛ","f":"S319"},
+  {"n":320,"g":"प-म 组","p":["भ","ॠ"],"r":"भॄ","i":"bhṝ","f":"S320"},
+  {"n":321,"g":"प-म 组","p":["भ","ऌ"],"r":"भॢ","i":"bhḷ","f":"S321"},
+  {"n":322,"g":"प-म 组","p":["भ","ए"],"r":"भे","i":"bhe","f":"S322"},
+  {"n":323,"g":"प-म 组","p":["भ","ऐ"],"r":"भै","i":"bhai","f":"S323"},
+  {"n":324,"g":"प-म 组","p":["भ","ओ"],"r":"भो","i":"bho","f":"S324"},
+  {"n":325,"g":"प-म 组","p":["भ","औ"],"r":"भौ","i":"bhau","f":"S325"},
+  {"n":326,"g":"प-म 组","p":["म","अ"],"r":"म","i":"ma","f":"S326"},
+  {"n":327,"g":"प-म 组","p":["म","आ"],"r":"मा","i":"mā","f":"S327"},
+  {"n":328,"g":"प-म 组","p":["म","इ"],"r":"मि","i":"mi","f":"S328"},
+  {"n":329,"g":"प-म 组","p":["म","ई"],"r":"मी","i":"mī","f":"S329"},
+  {"n":330,"g":"प-म 组","p":["म","उ"],"r":"मु","i":"mu","f":"S330"},
+  {"n":331,"g":"प-म 组","p":["म","ऊ"],"r":"मू","i":"mū","f":"S331"},
+  {"n":332,"g":"प-म 组","p":["म","ऋ"],"r":"मृ","i":"mṛ","f":"S332"},
+  {"n":333,"g":"प-म 组","p":["म","ॠ"],"r":"मॄ","i":"mṝ","f":"S333"},
+  {"n":334,"g":"प-म 组","p":["म","ऌ"],"r":"मॢ","i":"mḷ","f":"S334"},
+  {"n":335,"g":"प-म 组","p":["म","ए"],"r":"मे","i":"me","f":"S335"},
+  {"n":336,"g":"प-म 组","p":["म","ऐ"],"r":"मै","i":"mai","f":"S336"},
+  {"n":337,"g":"प-म 组","p":["म","ओ"],"r":"मो","i":"mo","f":"S337"},
+  {"n":338,"g":"प-म 组","p":["म","औ"],"r":"मौ","i":"mau","f":"S338"},
+  {"n":339,"g":"य-व 组","p":["य","अ"],"r":"य","i":"ya","f":"S339"},
+  {"n":340,"g":"य-व 组","p":["य","आ"],"r":"या","i":"yā","f":"S340"},
+  {"n":341,"g":"य-व 组","p":["य","इ"],"r":"यि","i":"yi","f":"S341"},
+  {"n":342,"g":"य-व 组","p":["य","ई"],"r":"यी","i":"yī","f":"S342"},
+  {"n":343,"g":"य-व 组","p":["य","उ"],"r":"यु","i":"yu","f":"S343"},
+  {"n":344,"g":"य-व 组","p":["य","ऊ"],"r":"यू","i":"yū","f":"S344"},
+  {"n":345,"g":"य-व 组","p":["य","ऋ"],"r":"यृ","i":"yṛ","f":"S345"},
+  {"n":346,"g":"य-व 组","p":["य","ॠ"],"r":"यॄ","i":"yṝ","f":"S346"},
+  {"n":347,"g":"य-व 组","p":["य","ऌ"],"r":"यॢ","i":"yḷ","f":"S347"},
+  {"n":348,"g":"य-व 组","p":["य","ए"],"r":"ये","i":"ye","f":"S348"},
+  {"n":349,"g":"य-व 组","p":["य","ऐ"],"r":"यै","i":"yai","f":"S349"},
+  {"n":350,"g":"य-व 组","p":["य","ओ"],"r":"यो","i":"yo","f":"S350"},
+  {"n":351,"g":"य-व 组","p":["य","औ"],"r":"यौ","i":"yau","f":"S351"},
+  {"n":352,"g":"य-व 组","p":["र","अ"],"r":"र","i":"ra","f":"S352"},
+  {"n":353,"g":"य-व 组","p":["र","आ"],"r":"रा","i":"rā","f":"S353"},
+  {"n":354,"g":"य-व 组","p":["र","इ"],"r":"रि","i":"ri","f":"S354"},
+  {"n":355,"g":"य-व 组","p":["र","ई"],"r":"री","i":"rī","f":"S355"},
+  {"n":356,"g":"य-व 组","p":["र","उ"],"r":"रु","i":"ru","f":"S356"},
+  {"n":357,"g":"य-व 组","p":["र","ऊ"],"r":"रू","i":"rū","f":"S357"},
+  {"n":358,"g":"य-व 组","p":["र","ऋ"],"r":"रृ","i":"rṛ","f":"S358"},
+  {"n":359,"g":"य-व 组","p":["र","ॠ"],"r":"रॄ","i":"rṝ","f":"S359"},
+  {"n":360,"g":"य-व 组","p":["र","ऌ"],"r":"रॢ","i":"rḷ","f":"S360"},
+  {"n":361,"g":"य-व 组","p":["र","ए"],"r":"रे","i":"re","f":"S361"},
+  {"n":362,"g":"य-व 组","p":["र","ऐ"],"r":"रै","i":"rai","f":"S362"},
+  {"n":363,"g":"य-व 组","p":["र","ओ"],"r":"रो","i":"ro","f":"S363"},
+  {"n":364,"g":"य-व 组","p":["र","औ"],"r":"रौ","i":"rau","f":"S364"},
+  {"n":365,"g":"य-व 组","p":["ल","अ"],"r":"ल","i":"la","f":"S365"},
+  {"n":366,"g":"य-व 组","p":["ल","आ"],"r":"ला","i":"lā","f":"S366"},
+  {"n":367,"g":"य-व 组","p":["ल","इ"],"r":"लि","i":"li","f":"S367"},
+  {"n":368,"g":"य-व 组","p":["ल","ई"],"r":"ली","i":"lī","f":"S368"},
+  {"n":369,"g":"य-व 组","p":["ल","उ"],"r":"लु","i":"lu","f":"S369"},
+  {"n":370,"g":"य-व 组","p":["ल","ऊ"],"r":"लू","i":"lū","f":"S370"},
+  {"n":371,"g":"य-व 组","p":["ल","ऋ"],"r":"लृ","i":"lṛ","f":"S371"},
+  {"n":372,"g":"य-व 组","p":["ल","ॠ"],"r":"लॄ","i":"lṝ","f":"S372"},
+  {"n":373,"g":"य-व 组","p":["ल","ऌ"],"r":"लॢ","i":"lḷ","f":"S373"},
+  {"n":374,"g":"य-व 组","p":["ल","ए"],"r":"ले","i":"le","f":"S374"},
+  {"n":375,"g":"य-व 组","p":["ल","ऐ"],"r":"लै","i":"lai","f":"S375"},
+  {"n":376,"g":"य-व 组","p":["ल","ओ"],"r":"लो","i":"lo","f":"S376"},
+  {"n":377,"g":"य-व 组","p":["ल","औ"],"r":"लौ","i":"lau","f":"S377"},
+  {"n":378,"g":"य-व 组","p":["व","अ"],"r":"व","i":"va","f":"S378"},
+  {"n":379,"g":"य-व 组","p":["व","आ"],"r":"वा","i":"vā","f":"S379"},
+  {"n":380,"g":"य-व 组","p":["व","इ"],"r":"वि","i":"vi","f":"S380"},
+  {"n":381,"g":"य-व 组","p":["व","ई"],"r":"वी","i":"vī","f":"S381"},
+  {"n":382,"g":"य-व 组","p":["व","उ"],"r":"वु","i":"vu","f":"S382"},
+  {"n":383,"g":"य-व 组","p":["व","ऊ"],"r":"वू","i":"vū","f":"S383"},
+  {"n":384,"g":"य-व 组","p":["व","ऋ"],"r":"वृ","i":"vṛ","f":"S384"},
+  {"n":385,"g":"य-व 组","p":["व","ॠ"],"r":"वॄ","i":"vṝ","f":"S385"},
+  {"n":386,"g":"य-व 组","p":["व","ऌ"],"r":"वॢ","i":"vḷ","f":"S386"},
+  {"n":387,"g":"य-व 组","p":["व","ए"],"r":"वे","i":"ve","f":"S387"},
+  {"n":388,"g":"य-व 组","p":["व","ऐ"],"r":"वै","i":"vai","f":"S388"},
+  {"n":389,"g":"य-व 组","p":["व","ओ"],"r":"वो","i":"vo","f":"S389"},
+  {"n":390,"g":"य-व 组","p":["व","औ"],"r":"वौ","i":"vau","f":"S390"},
+  {"n":391,"g":"श-स 组","p":["श","अ"],"r":"श","i":"śa","f":"S391"},
+  {"n":392,"g":"श-स 组","p":["श","आ"],"r":"शा","i":"śā","f":"S392"},
+  {"n":393,"g":"श-स 组","p":["श","इ"],"r":"शि","i":"śi","f":"S393"},
+  {"n":394,"g":"श-स 组","p":["श","ई"],"r":"शी","i":"śī","f":"S394"},
+  {"n":395,"g":"श-स 组","p":["श","उ"],"r":"शु","i":"śu","f":"S395"},
+  {"n":396,"g":"श-स 组","p":["श","ऊ"],"r":"शू","i":"śū","f":"S396"},
+  {"n":397,"g":"श-स 组","p":["श","ऋ"],"r":"शृ","i":"śṛ","f":"S397"},
+  {"n":398,"g":"श-स 组","p":["श","ॠ"],"r":"शॄ","i":"śṝ","f":"S398"},
+  {"n":399,"g":"श-स 组","p":["श","ऌ"],"r":"शॢ","i":"śḷ","f":"S399"},
+  {"n":400,"g":"श-स 组","p":["श","ए"],"r":"शे","i":"śe","f":"S400"},
+  {"n":401,"g":"श-स 组","p":["श","ऐ"],"r":"शै","i":"śai","f":"S401"},
+  {"n":402,"g":"श-स 组","p":["श","ओ"],"r":"शो","i":"śo","f":"S402"},
+  {"n":403,"g":"श-स 组","p":["श","औ"],"r":"शौ","i":"śau","f":"S403"},
+  {"n":404,"g":"श-स 组","p":["ष","अ"],"r":"ष","i":"ṣa","f":"S404"},
+  {"n":405,"g":"श-स 组","p":["ष","आ"],"r":"षा","i":"ṣā","f":"S405"},
+  {"n":406,"g":"श-स 组","p":["ष","इ"],"r":"षि","i":"ṣi","f":"S406"},
+  {"n":407,"g":"श-स 组","p":["ष","ई"],"r":"षी","i":"ṣī","f":"S407"},
+  {"n":408,"g":"श-स 组","p":["ष","उ"],"r":"षु","i":"ṣu","f":"S408"},
+  {"n":409,"g":"श-स 组","p":["ष","ऊ"],"r":"षू","i":"ṣū","f":"S409"},
+  {"n":410,"g":"श-स 组","p":["ष","ऋ"],"r":"षृ","i":"ṣṛ","f":"S410"},
+  {"n":411,"g":"श-स 组","p":["ष","ॠ"],"r":"षॄ","i":"ṣṝ","f":"S411"},
+  {"n":412,"g":"श-स 组","p":["ष","ऌ"],"r":"षॢ","i":"ṣḷ","f":"S412"},
+  {"n":413,"g":"श-स 组","p":["ष","ए"],"r":"षे","i":"ṣe","f":"S413"},
+  {"n":414,"g":"श-स 组","p":["ष","ऐ"],"r":"षै","i":"ṣai","f":"S414"},
+  {"n":415,"g":"श-स 组","p":["ष","ओ"],"r":"षो","i":"ṣo","f":"S415"},
+  {"n":416,"g":"श-स 组","p":["ष","औ"],"r":"षौ","i":"ṣau","f":"S416"},
+  {"n":417,"g":"श-स 组","p":["स","अ"],"r":"स","i":"sa","f":"S417"},
+  {"n":418,"g":"श-स 组","p":["स","आ"],"r":"सा","i":"sā","f":"S418"},
+  {"n":419,"g":"श-स 组","p":["स","इ"],"r":"सि","i":"si","f":"S419"},
+  {"n":420,"g":"श-स 组","p":["स","ई"],"r":"सी","i":"sī","f":"S420"},
+  {"n":421,"g":"श-स 组","p":["स","उ"],"r":"सु","i":"su","f":"S421"},
+  {"n":422,"g":"श-स 组","p":["स","ऊ"],"r":"सू","i":"sū","f":"S422"},
+  {"n":423,"g":"श-स 组","p":["स","ऋ"],"r":"सृ","i":"sṛ","f":"S423"},
+  {"n":424,"g":"श-स 组","p":["स","ॠ"],"r":"सॄ","i":"sṝ","f":"S424"},
+  {"n":425,"g":"श-स 组","p":["स","ऌ"],"r":"सॢ","i":"sḷ","f":"S425"},
+  {"n":426,"g":"श-स 组","p":["स","ए"],"r":"से","i":"se","f":"S426"},
+  {"n":427,"g":"श-स 组","p":["स","ऐ"],"r":"सै","i":"sai","f":"S427"},
+  {"n":428,"g":"श-स 组","p":["स","ओ"],"r":"सो","i":"so","f":"S428"},
+  {"n":429,"g":"श-स 组","p":["स","औ"],"r":"सौ","i":"sau","f":"S429"},
+  {"n":430,"g":"ह 组","p":["ह","अ"],"r":"ह","i":"ha","f":"S430"},
+  {"n":431,"g":"ह 组","p":["ह","आ"],"r":"हा","i":"hā","f":"S431"},
+  {"n":432,"g":"ह 组","p":["ह","इ"],"r":"हि","i":"hi","f":"S432"},
+  {"n":433,"g":"ह 组","p":["ह","ई"],"r":"ही","i":"hī","f":"S433"},
+  {"n":434,"g":"ह 组","p":["ह","उ"],"r":"हु","i":"hu","f":"S434"},
+  {"n":435,"g":"ह 组","p":["ह","ऊ"],"r":"हू","i":"hū","f":"S435"},
+  {"n":436,"g":"ह 组","p":["ह","ऋ"],"r":"हृ","i":"hṛ","f":"S436"},
+  {"n":437,"g":"ह 组","p":["ह","ॠ"],"r":"हॄ","i":"hṝ","f":"S437"},
+  {"n":438,"g":"ह 组","p":["ह","ऌ"],"r":"हॢ","i":"hḷ","f":"S438"},
+  {"n":439,"g":"ह 组","p":["ह","ए"],"r":"हे","i":"he","f":"S439"},
+  {"n":440,"g":"ह 组","p":["ह","ऐ"],"r":"है","i":"hai","f":"S440"},
+  {"n":441,"g":"ह 组","p":["ह","ओ"],"r":"हो","i":"ho","f":"S441"},
+  {"n":442,"g":"ह 组","p":["ह","औ"],"r":"हौ","i":"hau","f":"S442"}
+];
+
+let currentPos = 0;
+let currentIndex = 0;
+let filtered = ITEMS.slice();
+let autoTimer = null, autoChainTimer = null, autoRunning = false;
+let animating = false;
+
+const partsEl = document.getElementById("parts");
+const stageEl = document.getElementById("stage");
+const resultEl = document.getElementById("result");
+const resultChar = document.getElementById("resultChar");
+const resultIast = document.getElementById("resultIast");
+const resultHint = document.getElementById("resultHint");
+const giftScene = document.getElementById("giftScene");
+const giftBox = document.getElementById("giftBox");
+const giftLid = document.getElementById("giftLid");
+const giftInside = document.getElementById("giftInside");
+const giftBeam = document.getElementById("giftBeam");
+const giftGlow = document.getElementById("giftGlow");
+const giftParticles = document.getElementById("giftParticles");
+const chipsEl = document.getElementById("chips");
+const countLabel = document.getElementById("countLabel");
+const groupSelect = document.getElementById("groupSelect");
+const autoBtn = document.getElementById("autoBtn");
+const autoVoice = document.getElementById("autoVoice");
+const playBtn = document.getElementById("playBtn");
+const voicePlayer = document.getElementById("voicePlayer");
+const voiceStatus = document.getElementById("voiceStatus");
+
+function initGroups(){
+  const counts = {};
+  ITEMS.forEach(x=>{ const l = gLabel(x.g); counts[l] = (counts[l]||0) + 1; });
+  GORDER.forEach(l=>{
+    if(!counts[l]) return;
+    const o = document.createElement("option");
+    o.value = l; o.textContent = l + " · " + counts[l] + " 条";
+    groupSelect.appendChild(o);
+  });
+}
+
+function renderChips(){
+  chipsEl.innerHTML = "";
+  const groupsMap = new Map();
+  GORDER.forEach(l=> groupsMap.set(l, []));
+  filtered.forEach(item=>{
+    const l = gLabel(item.g);
+    if(!groupsMap.has(l)) groupsMap.set(l, []);
+    groupsMap.get(l).push(item);
+  });
+  let pos = 0;
+  groupsMap.forEach((items,l)=>{
+    if(!items.length) return;
+    const sec = document.createElement("div");
+    sec.className = "group";
+    const h = document.createElement("div");
+    h.className = "group-title";
+    h.textContent = l + " · " + items.length + " 条";
+    sec.appendChild(h);
+    const grid = document.createElement("div");
+    grid.className = "chips";
+    items.forEach(item=>{
+      const thisPos = pos++;
+      const b = document.createElement("button");
+      b.className = "chip" + (thisPos===currentPos ? " active" : "");
+      const style = "background:"+roleGradient(item.p)+";-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent";
+      b.innerHTML = '<span class="dev" style="'+style+'">'+item.r+'</span><span class="lat">'+item.i+'</span>';
+      b.addEventListener("click",()=>{ stopAuto(); load(thisPos); assemble(); });
+      grid.appendChild(b);
+    });
+    sec.appendChild(grid);
+    chipsEl.appendChild(sec);
+  });
+  countLabel.textContent = "共 " + filtered.length + " 条 · " + GORDER.length + " 类发音部位";
+}
+
+/* 礼盒复位：取消所有 forwards 动画，瞬间合盖，清空上一轮的彩纸与字形 */
+function resetGift(){
+  giftScene.classList.remove("open");
+  [giftLid, giftBox, giftInside, giftBeam, giftGlow, resultChar, resultIast].forEach(el=>{
+    if(el && el.getAnimations) el.getAnimations().forEach(a=>a.cancel());
+  });
+  giftParticles.innerHTML = "";
+  resultEl.classList.remove("show");
+  resultChar.textContent = "?";
+  resultChar.style.background = "";
+  resultChar.style.backgroundClip = "";
+  resultChar.style.webkitBackgroundClip = "";
+  resultChar.style.color = "";
+  resultChar.style.webkitTextFillColor = "";
+  resultIast.textContent = "—";
+  resultHint.textContent = "轻点礼盒 · 开启拼合";
+}
+
+/* 开盖瞬间从盒口抛洒彩纸 */
+function burstConfetti(){
+  giftParticles.innerHTML = "";
+  const colors = ["#d94f38","#2f9e5b","#2f6fd8","#8e5bb5","#e0b24a","#f2a23f"];
+  for(let i=0;i<18;i++){
+    const c = document.createElement("i");
+    c.className = "confetti";
+    c.style.background = colors[i % colors.length];
+    c.style.left = (50 + (Math.random()*2-1)*6) + "%";
+    c.style.width = (6 + (i%3)*3) + "px";
+    c.style.height = (9 + (i%4)*3) + "px";
+    if(i%3===0) c.style.borderRadius = "50%";
+    giftParticles.appendChild(c);
+    const dx = (Math.random()*2-1) * 145;
+    const up = 95 + Math.random()*110;
+    c.animate([
+      {transform:"translate(0,0) rotate(0deg)",opacity:0,offset:0},
+      {transform:"translate("+(dx*.5)+"px,-"+up+"px) rotate("+(180+i*30)+"deg)",opacity:1,offset:.36},
+      {transform:"translate("+dx+"px,"+(up*.22)+"px) rotate("+(360+i*40)+"deg)",opacity:0,offset:1}
+    ],{duration:1100+Math.random()*700,delay:Math.random()*180,
+       easing:"cubic-bezier(.2,.6,.4,1)",fill:"forwards"});
+  }
+}
+
+function load(pos){
+  stopVoice();
+  if(pos < 0) pos = filtered.length - 1;
+  if(pos >= filtered.length) pos = 0;
+  currentPos = pos;
+  currentIndex = ITEMS.indexOf(filtered[pos]);
+  updateVoiceStatus();
+  const item = ITEMS[currentIndex];
+  partsEl.innerHTML = "";
+  item.p.forEach((txt, i)=>{
+    const d = document.createElement("div");
+    d.className = "piece " + (isVowelGlyph(txt) ? "p2" : "p1");
+    d.innerHTML = '<span class="p-lat">' + pieceLatin(txt) + '</span><span class="p-dev">' + txt + '</span>';
+    partsEl.appendChild(d);
+    if(i < item.p.length-1){
+      const j = document.createElement("div");
+      j.className = "join"; j.textContent = "+";
+      partsEl.appendChild(j);
+    }
+  });
+  resetGift();
+  stageEl.classList.remove("opened");
+  animating = false;
+  playBtn.textContent = "开始拼合";
+  chipsEl.querySelectorAll(".chip").forEach((c,k)=> c.classList.toggle("active", k===pos));
+}
+
+function assemble(){
+  if(animating) return;
+  const nodes = [...partsEl.children];
+  if(!nodes.length) return;
+  animating = true;
+  playBtn.textContent = "准备拼合…";
+  resultHint.textContent = "先看清各部件…";
+  stageEl.classList.remove("opened");  // 让部件区回到文档流，正确计算飞入起点
+
+  // 若上一轮已开盖，先瞬间复位，再重新装盒
+  giftScene.classList.remove("open");
+  [giftLid, giftBox, giftInside, giftBeam, giftGlow, resultChar, resultIast].forEach(el=>{
+    if(el && el.getAnimations) el.getAnimations().forEach(a=>a.cancel());
+  });
+  giftParticles.innerHTML = "";
+  resultEl.classList.remove("show");
+  resultChar.textContent = "?";
+  resultChar.style.background = "";
+  resultChar.style.backgroundClip = "";
+  resultChar.style.webkitBackgroundClip = "";
+  resultChar.style.color = "";
+  resultChar.style.webkitTextFillColor = "";
+  resultIast.textContent = "—";
+
+  // 部件（含「+」号）逐个飞入礼盒口
+  const boxRect = giftBox.getBoundingClientRect();
+  const tx = boxRect.left + boxRect.width/2;
+  const ty = boxRect.top + 72;
+  const fly = 1050, step = 260;
+  const PRE_PAUSE = 900;   /* 拼合前稍作停留：先静止展示部件，再开始飞入 */
+  let lastDelay = 0;
+  window.setTimeout(()=>{
+    if(!animating) return;
+    playBtn.textContent = "开启中…";
+    resultHint.textContent = "";
+  }, PRE_PAUSE);
+  nodes.forEach((p,i)=>{
+    const r = p.getBoundingClientRect();
+    const dx = tx - (r.left + r.width/2);
+    const dy = ty - (r.top + r.height/2);
+    const delay = PRE_PAUSE + i*step;
+    lastDelay = delay;
+    p.animate([
+      {transform:"translate(0,0) scale(1) rotate(0deg)",opacity:1,offset:0},
+      {transform:"translate("+(dx*.35)+"px,"+(dy*.35-42)+"px) scale(1.12) rotate("+(i%2?8:-8)+"deg)",opacity:1,offset:.45},
+      {transform:"translate("+dx+"px,"+dy+"px) scale(.16) rotate("+(i%2?22:-22)+"deg)",opacity:0,offset:1}
+    ],{duration:fly,delay:delay,easing:"cubic-bezier(.35,.05,.25,1)",fill:"forwards"});
+  });
+
+  const base = fly + lastDelay;
+  const item = ITEMS[currentIndex];
+  const myN = item.n;
+
+  // 装满了，盒子轻轻晃两下
+  window.setTimeout(()=>{
+    giftBox.animate([
+      {transform:"translateX(-50%) rotate(0deg)"},
+      {transform:"translateX(-50%) rotate(-3.5deg)"},
+      {transform:"translateX(-50%) rotate(3.5deg)"},
+      {transform:"translateX(-50%) rotate(-2deg)"},
+      {transform:"translateX(-50%) rotate(0deg)"}
+    ],{duration:420,easing:"ease-in-out"});
+  }, base + 40);
+
+  // 掀盖：光柱、光晕、彩纸一起出来
+  window.setTimeout(()=>{
+    giftScene.classList.add("open");
+    giftLid.animate([
+      {transform:"translateX(-50%) translate(0,0) rotate(0deg)",opacity:1,offset:0},
+      {transform:"translateX(-50%) translate(0,-26px) rotate(-8deg)",opacity:1,offset:.3},
+      {transform:"translateX(-50%) translate(78px,-128px) rotate(30deg)",opacity:0,offset:1}
+    ],{duration:760,easing:"cubic-bezier(.25,.7,.3,1)",fill:"forwards"});
+    giftInside.animate([
+      {opacity:0},{opacity:1,offset:.25},{opacity:.85,offset:1}
+    ],{duration:700,fill:"forwards"});
+    giftBeam.animate([
+      {opacity:0,transform:"translateX(-50%) scaleY(.4)"},
+      {opacity:.9,transform:"translateX(-50%) scaleY(1)",offset:.35},
+      {opacity:0,transform:"translateX(-50%) scaleY(1.15)",offset:1}
+    ],{duration:1200,easing:"ease-out",fill:"forwards"});
+    giftGlow.animate([
+      {opacity:0,transform:"translateX(-50%) scale(.5)"},
+      {opacity:1,transform:"translateX(-50%) scale(1.15)",offset:.35},
+      {opacity:0,transform:"translateX(-50%) scale(1.5)",offset:1}
+    ],{duration:1300,easing:"ease-out",fill:"forwards"});
+    burstConfetti();
+  }, base + 400);
+
+  // 天城体从盒中缓缓升起
+  window.setTimeout(()=>{
+    resultChar.textContent = item.r;
+    resultChar.style.background = roleGradient(item.p);
+    resultChar.style.backgroundClip = "text";
+    resultChar.style.webkitBackgroundClip = "text";
+    resultChar.style.color = "transparent";
+    resultChar.style.webkitTextFillColor = "transparent";
+    resultIast.textContent = item.i;
+    resultEl.classList.add("show");
+    resultChar.animate([
+      {opacity:0,transform:"translateY(58px) scale(.3)",offset:0},
+      {opacity:1,transform:"translateY(-10px) scale(1.14)",offset:.68},
+      {opacity:1,transform:"translateY(0) scale(1)",offset:1}
+    ],{duration:900,easing:"cubic-bezier(.2,.85,.3,1.15)",fill:"forwards"});
+    resultIast.animate([
+      {opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"translateY(0)"}
+    ],{duration:520,delay:260,easing:"ease-out",fill:"forwards"});
+    autoPlayVoice(myN);   /* 开盖、字形出现即自动读音（音频收集中时静默跳过） */
+  }, base + 540);
+
+  window.setTimeout(()=>{
+    animating = false;
+    stageEl.classList.add("opened");
+    playBtn.textContent = "重新拼合";
+    resultHint.textContent = "轻点礼盒可再开一次";
+  }, base + 1560);
+}
+
+function next(){ load(currentPos+1); }
+function prev(){ load(currentPos-1); }
+
+function stopAuto(){
+  if(autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+  if(autoChainTimer){ clearTimeout(autoChainTimer); autoChainTimer = null; }
+  autoRunning = false;
+  autoBtn.classList.remove("on");
+  autoBtn.textContent = "自动播放";
+}
+function scheduleNext(delay){
+  if(autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+  if(!autoRunning) return;
+  if(autoChainTimer) clearTimeout(autoChainTimer);
+  autoChainTimer = window.setTimeout(()=>{
+    autoChainTimer = null;
+    if(!autoRunning) return;
+    next(); assemble();
+  }, delay);
+}
+
+/* ---------- 真人读音：S014-S442_{male|female}.m4a，收集中，上传后自动可听 ---------- */
+let pVoice = "female";
+let voiceSeq = 0;
+function stopVoice(){
+  voiceSeq++;
+  try{ voicePlayer.pause(); voicePlayer.removeAttribute("src"); voicePlayer.load(); }catch(e){}
+}
+function audioFile(item, voice){
+  var sc = new URLSearchParams(location.search).get("sharecode");
+  var q = sc ? "?sharecode=" + encodeURIComponent(sc) : "";
+  return "./audio/" + item.f + "_" + voice + ".m4a" + q;
+}
+function updateVoiceStatus(){
+  const item = ITEMS[currentIndex];
+  if(!item) return;
+  voiceStatus.textContent = "第 " + item.n + " 条 · " + item.r + " · 音频收集中（上传后自动可听）";
+}
+function playVoice(voice, manual){
+  const item = ITEMS[currentIndex];
+  if(!item) return;
+  pVoice = voice;
+  const label = voice === "male" ? "男声" : "女声";
+  stopVoice();
+  const my = ++voiceSeq;
+  voicePlayer.src = audioFile(item, voice);
+  const pr = voicePlayer.play();
+  if(pr && pr.catch) pr.catch(()=>{
+    if(my !== voiceSeq) return;
+    if(manual) voiceStatus.textContent = "音频收集中 · 上传后自动可听";
+  });
+  voicePlayer.onerror = ()=>{
+    if(my !== voiceSeq) return;
+    if(manual) voiceStatus.textContent = "音频收集中 · 上传后自动可听";
+  };
+  voiceStatus.textContent = "正在播放：第 " + item.n + " 条 " + item.r + " · " + label;
+}
+function autoPlayVoice(expectedN){
+  if(!autoVoice.checked){ if(autoRunning) scheduleNext(3500); return; }
+  const item = ITEMS[currentIndex];
+  if(!item || item.n !== expectedN){ if(autoRunning) scheduleNext(3500); return; }
+  playVoice(pVoice, false);
+  /* 音频缺失时静默跳过；自动模式按固定节奏轮播 */
+  if(autoRunning) scheduleNext(3500);
+}
+
+document.getElementById("maleBtn").addEventListener("click", ()=>playVoice("male", true));
+document.getElementById("femaleBtn").addEventListener("click", ()=>playVoice("female", true));
+document.getElementById("playBtn").addEventListener("click", assemble);
+giftBox.addEventListener("click", assemble);
+document.getElementById("nextBtn").addEventListener("click",()=>{stopAuto(); next();});
+document.getElementById("prevBtn").addEventListener("click",()=>{stopAuto(); prev();});
+autoBtn.addEventListener("click",()=>{
+  if(autoRunning){ stopAuto(); return; }
+  autoRunning = true;
+  autoBtn.classList.add("on"); autoBtn.textContent = "停止播放";
+  load(currentPos); assemble();
+});
+groupSelect.addEventListener("change",()=>{
+  stopAuto();
+  const l = groupSelect.value;
+  filtered = l==="all" ? ITEMS.slice() : ITEMS.filter(x=>gLabel(x.g)===l);
+  load(0); renderChips();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key===" "){e.preventDefault(); assemble();}
+  if(e.key==="ArrowRight"){stopAuto(); next();}
+  if(e.key==="ArrowLeft"){stopAuto(); prev();}
+});
+
+initGroups();
+load(0);
+renderChips();
+</script>
+</body>
+</html>
